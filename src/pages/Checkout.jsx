@@ -1,7 +1,10 @@
 import { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { motion } from 'framer-motion'
 import { useCart } from '../context/CartContext'
 import ProductPrice from '../components/ProductPrice'
+import PaymentMethodSelector from '../components/checkout/PaymentMethodSelector'
+import PaymentSummary from '../components/checkout/PaymentSummary'
 import '../styles/checkout.css'
 
 const INDIAN_STATES = [
@@ -43,9 +46,6 @@ const INDIAN_STATES = [
   'Puducherry',
 ]
 
-const UPI_APPS = ['Google Pay', 'PhonePe', 'Paytm']
-const NETBANKING_BANKS = ['HDFC Bank', 'ICICI Bank', 'SBI', 'Axis Bank', 'Kotak Mahindra']
-
 const PROCESSING_STEPS = [
   'Connecting to payment gateway...',
   'Verifying transaction...',
@@ -61,17 +61,6 @@ function parseNumericPrice(price) {
 
 function formatINR(amount) {
   return `₹${amount.toLocaleString('en-IN')}`
-}
-
-function formatCardNumber(value) {
-  const digits = value.replace(/\D/g, '').slice(0, 16)
-  return digits.replace(/(.{4})/g, '$1 ').trim()
-}
-
-function formatExpiry(value) {
-  const digits = value.replace(/\D/g, '').slice(0, 4)
-  if (digits.length <= 2) return digits
-  return `${digits.slice(0, 2)}/${digits.slice(2)}`
 }
 
 function generateOrderId() {
@@ -104,11 +93,10 @@ function loadConfirmedOrder() {
 
 export default function Checkout() {
   const navigate = useNavigate()
-  const { state, dispatch, totalPrice } = useCart()
+  const { state, dispatch, totalItems, totalPrice } = useCart()
   const { items } = state
 
   const [confirmedOrder, setConfirmedOrder] = useState(() => {
-    // Only restore receipt if cart is currently empty (prevents showing old receipt for a new cart)
     return items.length === 0 ? loadConfirmedOrder() : null
   })
 
@@ -153,9 +141,7 @@ export default function Checkout() {
   const grandTotal = Math.max(0, totalPrice - discount)
 
   const clearFieldError = (field) => {
-    if (errors[field]) {
-      setErrors(prev => ({ ...prev, [field]: '' }))
-    }
+    setErrors(prev => (prev[field] ? { ...prev, [field]: '' } : prev))
   }
 
   const handleShippingChange = (e) => {
@@ -188,31 +174,44 @@ export default function Checkout() {
   const validateAll = () => {
     const nextErrors = {}
 
-    if (!shipping.fullName.trim()) nextErrors.fullName = 'Full name is required.'
-    if (!shipping.email.trim()) nextErrors.email = 'Email address is required.'
-    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(shipping.email.trim())) {
+    if (!shipping.fullName.trim()) {
+      nextErrors.fullName = 'Full name is required.'
+    }
+
+    if (!shipping.email.trim()) {
+      nextErrors.email = 'Email address is required.'
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(shipping.email.trim())) {
       nextErrors.email = 'Enter a valid email address.'
     }
 
     const normalizedPhone = shipping.phone.replace(/[\s-]/g, '').replace(/^\+91/, '')
-    if (!shipping.phone.trim()) nextErrors.phone = 'Phone number is required.'
-    else if (!/^[6-9]\d{9}$/.test(normalizedPhone)) {
+    if (!shipping.phone.trim()) {
+      nextErrors.phone = 'Phone number is required.'
+    } else if (!/^[6-9]\d{9}$/.test(normalizedPhone)) {
       nextErrors.phone = 'Enter a valid 10-digit Indian mobile number.'
     }
 
-    if (!shipping.address.trim()) nextErrors.address = 'Street address is required.'
-    if (!shipping.city.trim()) nextErrors.city = 'City is required.'
-    if (!shipping.state) nextErrors.state = 'Please select a state.'
+    if (!shipping.address.trim()) {
+      nextErrors.address = 'Street address is required.'
+    }
+    if (!shipping.city.trim()) {
+      nextErrors.city = 'City is required.'
+    }
+    if (!shipping.state) {
+      nextErrors.state = 'Please select a state.'
+    }
 
     const normalizedPin = shipping.pinCode.trim()
-    if (!normalizedPin) nextErrors.pinCode = 'PIN code is required.'
-    else if (!/^[1-9]\d{5}$/.test(normalizedPin)) {
+    if (!normalizedPin) {
+      nextErrors.pinCode = 'PIN code is required.'
+    } else if (!/^[1-9]\d{5}$/.test(normalizedPin)) {
       nextErrors.pinCode = 'Enter a valid 6-digit Indian PIN code.'
     }
 
     if (paymentTab === 'upi') {
-      if (!upiId.trim()) nextErrors.upiId = 'UPI ID is required.'
-      else if (!/^[a-zA-Z0-9._-]{2,}@[a-zA-Z]{2,}$/.test(upiId.trim())) {
+      if (!upiId.trim()) {
+        nextErrors.upiId = 'UPI ID is required.'
+      } else if (!/^[a-zA-Z0-9._-]{2,}@[a-zA-Z]{2,}$/.test(upiId.trim())) {
         nextErrors.upiId = 'Enter a valid UPI ID (e.g., nomad@okaxis).'
       }
     } else if (paymentTab === 'card') {
@@ -230,7 +229,9 @@ export default function Checkout() {
         nextErrors.cardName = 'Name on card is required.'
       }
     } else if (paymentTab === 'netbanking') {
-      if (!bank) nextErrors.bank = 'Select your bank.'
+      if (!bank) {
+        nextErrors.bank = 'Select your bank.'
+      }
     }
 
     return nextErrors
@@ -252,7 +253,16 @@ export default function Checkout() {
 
     const nextErrors = validateAll()
     setErrors(nextErrors)
-    if (Object.keys(nextErrors).length > 0) return
+    if (Object.keys(nextErrors).length > 0) {
+      requestAnimationFrame(() => {
+        const firstInvalid = document.querySelector('.checkout-page [aria-invalid="true"]')
+        if (firstInvalid) {
+          firstInvalid.scrollIntoView({ behavior: 'smooth', block: 'center' })
+          firstInvalid.focus({ preventScroll: true })
+        }
+      })
+      return
+    }
 
     setProcessing(true)
     setProcessingStep(0)
@@ -319,15 +329,17 @@ export default function Checkout() {
               {confirmedOrder ? 'Order Confirmed.' : 'Complete Your Loadout.'}
             </h1>
           </div>
-          <div className="checkout-demo-pill" role="note">
-            <span className="checkout-demo-dot" aria-hidden="true" />
-            DEMO CHECKOUT — NO REAL MONEY IS CHARGED
-          </div>
         </header>
 
         {/* ─── ORDER CONFIRMED RECEIPT ─── */}
         {confirmedOrder ? (
-          <section className="checkout-receipt" aria-label="Order confirmation receipt">
+          <motion.section
+            className="checkout-card checkout-receipt"
+            aria-label="Order confirmation receipt"
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+          >
             <div className="checkout-receipt-top">
               <div>
                 <div className="checkout-receipt-badge">
@@ -338,7 +350,7 @@ export default function Checkout() {
                   Payment Verified · Order Confirmed
                 </div>
                 <h2 className="checkout-receipt-title">Thank you, {confirmedOrder.shipping.fullName}.</h2>
-                <p style={{ color: 'rgba(244,241,233,0.68)', margin: 0 }}>
+                <p style={{ color: '#656a63', margin: 0 }}>
                   A simulated confirmation receipt has been generated below for {confirmedOrder.shipping.email}.
                 </p>
               </div>
@@ -378,26 +390,29 @@ export default function Checkout() {
                     <h3 className="checkout-item-name">{item.name}</h3>
                     <p className="checkout-item-sub">{item.variant} · Qty {item.quantity}</p>
                   </div>
-                  <div className="checkout-item-price">{formatINR(item.lineTotal)}</div>
+                  <div className="checkout-item-price">
+                    <ProductPrice priceString={item.lineTotal} />
+                  </div>
                 </div>
               ))}
             </div>
 
-            <div className="checkout-totals">
+            <div className="checkout-totals" style={{ marginTop: '20px' }}>
               <div className="checkout-total-row">
                 <span>Subtotal</span>
-                <span>{formatINR(confirmedOrder.subtotal)}</span>
+                <span className="checkout-total-amount">{formatINR(confirmedOrder.subtotal)}</span>
               </div>
               {confirmedOrder.discount > 0 && (
-                <div className="checkout-total-row checkout-total-row--discount">
+                <div className="checkout-total-row">
                   <span>Discount ({confirmedOrder.promoCode})</span>
-                  <span>−{formatINR(confirmedOrder.discount)}</span>
+                  <span className="checkout-semantic-green">−{formatINR(confirmedOrder.discount)}</span>
                 </div>
               )}
-              <div className="checkout-total-row checkout-total-row--free">
+              <div className="checkout-total-row">
                 <span>Shipping</span>
-                <strong>FREE</strong>
+                <span className="checkout-semantic-green">Free</span>
               </div>
+              <div className="checkout-dashed-divider" aria-hidden="true" />
               <div className="checkout-total-row checkout-total-row--grand">
                 <span>Total Paid</span>
                 <span>{formatINR(confirmedOrder.grandTotal)}</span>
@@ -414,16 +429,22 @@ export default function Checkout() {
               </button>
               <button
                 type="button"
-                className="btn btn-ghost"
+                className="checkout-receipt-secondary-btn"
                 onClick={handleContinueShopping}
               >
                 Continue Shopping
               </button>
             </div>
-          </section>
+          </motion.section>
         ) : items.length === 0 ? (
           /* ─── EMPTY CART GUARD ─── */
-          <section className="checkout-empty" aria-label="Empty Manifest">
+          <motion.section
+            className="checkout-card checkout-empty"
+            aria-label="Empty Manifest"
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+          >
             <h2>Your Manifest is empty.</h2>
             <p>Add a NOMAD backpack to The Manifest before proceeding to checkout.</p>
             <button
@@ -433,16 +454,24 @@ export default function Checkout() {
             >
               Explore Lineup
             </button>
-          </section>
+          </motion.section>
         ) : (
           /* ─── 2-COLUMN CHECKOUT FLOW ─── */
           <form className="checkout-grid" noValidate onSubmit={handleSubmitOrder}>
-            <div>
+            <div className="checkout-left-col">
               {/* STEP 1: SHIPPING & CONTACT */}
-              <section className="checkout-panel checkout-step" aria-labelledby="step-shipping">
-                <div className="checkout-step-head">
-                  <span className="checkout-step-num">01</span>
-                  <h2 id="step-shipping" className="checkout-step-title">Shipping &amp; Contact</h2>
+              <motion.section
+                className="checkout-card"
+                aria-labelledby="step-shipping"
+                initial={{ opacity: 0, y: 14 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+              >
+                <div className="checkout-card-header">
+                  <div>
+                    <span className="checkout-step-kicker">Step 01</span>
+                    <h2 id="step-shipping" className="checkout-card-title">Shipping &amp; Contact</h2>
+                  </div>
                 </div>
 
                 <div className="checkout-form-grid">
@@ -566,297 +595,47 @@ export default function Checkout() {
                     <span className="checkout-error" aria-live="polite">{errors.pinCode || ''}</span>
                   </div>
                 </div>
-              </section>
+              </motion.section>
 
-              {/* STEP 2: PAYMENT METHOD */}
-              <section className="checkout-panel checkout-step" aria-labelledby="step-payment">
-                <div className="checkout-step-head">
-                  <span className="checkout-step-num">02</span>
-                  <h2 id="step-payment" className="checkout-step-title">Payment Method</h2>
-                </div>
-
-                <div className="checkout-pay-tabs" role="tablist" aria-label="Payment method">
-                  {[
-                    { id: 'upi', label: 'UPI' },
-                    { id: 'card', label: 'Card' },
-                    { id: 'netbanking', label: 'Netbanking' },
-                    { id: 'cod', label: 'COD' },
-                  ].map(tab => (
-                    <button
-                      key={tab.id}
-                      type="button"
-                      role="tab"
-                      aria-selected={paymentTab === tab.id}
-                      className={`checkout-pay-tab${paymentTab === tab.id ? ' is-active' : ''}`}
-                      onClick={() => setPaymentTab(tab.id)}
-                    >
-                      {tab.label}
-                    </button>
-                  ))}
-                </div>
-
-                {paymentTab === 'upi' && (
-                  <div className="checkout-pay-body" role="tabpanel">
-                    <div className="checkout-chip-row" aria-label="Quick-select UPI app">
-                      {UPI_APPS.map(app => (
-                        <button
-                          key={app}
-                          type="button"
-                          className={`checkout-chip${upiApp === app ? ' is-active' : ''}`}
-                          aria-pressed={upiApp === app}
-                          onClick={() => setUpiApp(app)}
-                        >
-                          {app}
-                        </button>
-                      ))}
-                    </div>
-
-                    <div className="checkout-field">
-                      <label className="checkout-label" htmlFor="checkout-upiId">UPI ID *</label>
-                      <input
-                        id="checkout-upiId"
-                        type="text"
-                        className="checkout-input"
-                        placeholder="nomad@okaxis"
-                        value={upiId}
-                        onChange={(e) => {
-                          setUpiId(e.target.value)
-                          clearFieldError('upiId')
-                        }}
-                        aria-invalid={!!errors.upiId}
-                      />
-                      <span className="checkout-error" aria-live="polite">{errors.upiId || ''}</span>
-                      <p className="checkout-helper">Demo: try nomad@okaxis</p>
-                    </div>
-                  </div>
-                )}
-
-                {paymentTab === 'card' && (
-                  <div className="checkout-pay-body" role="tabpanel">
-                    <div className="checkout-form-grid">
-                      <div className="checkout-field checkout-field--full">
-                        <label className="checkout-label" htmlFor="checkout-cardNumber">Card Number *</label>
-                        <input
-                          id="checkout-cardNumber"
-                          type="text"
-                          inputMode="numeric"
-                          maxLength={19}
-                          className="checkout-input"
-                          placeholder="XXXX XXXX XXXX XXXX"
-                          value={card.number}
-                          onChange={(e) => {
-                            setCard(prev => ({ ...prev, number: formatCardNumber(e.target.value) }))
-                            clearFieldError('cardNumber')
-                          }}
-                          aria-invalid={!!errors.cardNumber}
-                        />
-                        <span className="checkout-error" aria-live="polite">{errors.cardNumber || ''}</span>
-                      </div>
-
-                      <div className="checkout-field">
-                        <label className="checkout-label" htmlFor="checkout-cardExpiry">Expiry (MM/YY) *</label>
-                        <input
-                          id="checkout-cardExpiry"
-                          type="text"
-                          inputMode="numeric"
-                          maxLength={5}
-                          className="checkout-input"
-                          placeholder="12/28"
-                          value={card.expiry}
-                          onChange={(e) => {
-                            setCard(prev => ({ ...prev, expiry: formatExpiry(e.target.value) }))
-                            clearFieldError('cardExpiry')
-                          }}
-                          aria-invalid={!!errors.cardExpiry}
-                        />
-                        <span className="checkout-error" aria-live="polite">{errors.cardExpiry || ''}</span>
-                      </div>
-
-                      <div className="checkout-field">
-                        <label className="checkout-label" htmlFor="checkout-cardCvv">CVV *</label>
-                        <input
-                          id="checkout-cardCvv"
-                          type="password"
-                          inputMode="numeric"
-                          maxLength={3}
-                          className="checkout-input"
-                          placeholder="123"
-                          value={card.cvv}
-                          onChange={(e) => {
-                            const digits = e.target.value.replace(/\D/g, '').slice(0, 3)
-                            setCard(prev => ({ ...prev, cvv: digits }))
-                            clearFieldError('cardCvv')
-                          }}
-                          aria-invalid={!!errors.cardCvv}
-                        />
-                        <span className="checkout-error" aria-live="polite">{errors.cardCvv || ''}</span>
-                      </div>
-
-                      <div className="checkout-field checkout-field--full">
-                        <label className="checkout-label" htmlFor="checkout-cardName">Name on Card *</label>
-                        <input
-                          id="checkout-cardName"
-                          type="text"
-                          className="checkout-input"
-                          placeholder="AARAV SHARMA"
-                          value={card.name}
-                          onChange={(e) => {
-                            setCard(prev => ({ ...prev, name: e.target.value }))
-                            clearFieldError('cardName')
-                          }}
-                          aria-invalid={!!errors.cardName}
-                        />
-                        <span className="checkout-error" aria-live="polite">{errors.cardName || ''}</span>
-                      </div>
-                    </div>
-                    <p className="checkout-helper">Demo only — enter any 16 digits</p>
-                  </div>
-                )}
-
-                {paymentTab === 'netbanking' && (
-                  <div className="checkout-pay-body" role="tabpanel">
-                    <div className="checkout-field">
-                      <label className="checkout-label" htmlFor="checkout-bank">Select Bank *</label>
-                      <select
-                        id="checkout-bank"
-                        className="checkout-select"
-                        value={bank}
-                        onChange={(e) => {
-                          setBank(e.target.value)
-                          clearFieldError('bank')
-                        }}
-                        aria-invalid={!!errors.bank}
-                      >
-                        {NETBANKING_BANKS.map(b => (
-                          <option key={b} value={b}>{b}</option>
-                        ))}
-                      </select>
-                      <span className="checkout-error" aria-live="polite">{errors.bank || ''}</span>
-                    </div>
-                    <p className="checkout-helper">Simulated bank redirect — no credentials required.</p>
-                  </div>
-                )}
-
-                {paymentTab === 'cod' && (
-                  <div className="checkout-pay-body" role="tabpanel">
-                    <div className="checkout-cod-box">
-                      <strong>Cash on Delivery (COD)</strong>
-                      <p>Pay at delivery — settle via cash or UPI when your NOMAD loadout arrives.</p>
-                    </div>
-                  </div>
-                )}
-              </section>
+              {/* STEP 2: PAYMENT METHOD SELECTOR */}
+              <PaymentMethodSelector
+                paymentTab={paymentTab}
+                onSelectTab={setPaymentTab}
+                upiApp={upiApp}
+                onSelectUpiApp={setUpiApp}
+                upiId={upiId}
+                onChangeUpiId={setUpiId}
+                card={card}
+                onChangeCard={setCard}
+                bank={bank}
+                onChangeBank={setBank}
+                errors={errors}
+                clearFieldError={clearFieldError}
+              />
             </div>
 
-            {/* RIGHT COLUMN: ORDER SUMMARY */}
-            <aside className="checkout-panel checkout-summary" aria-label="Order summary">
-              <div className="checkout-step-head">
-                <span className="checkout-step-num">03</span>
-                <h2 className="checkout-step-title">Order Summary</h2>
-              </div>
-
-              <div className="checkout-items">
-                {items.map(item => {
-                  const unit = parseNumericPrice(item.price)
-                  return (
-                    <div key={`${item.id}-${item.variant}`} className="checkout-item">
-                      <div className="checkout-item-thumb">
-                        <img src={item.img} alt={item.name} />
-                      </div>
-                      <div className="checkout-item-meta">
-                        <h3 className="checkout-item-name">{item.name}</h3>
-                        <p className="checkout-item-sub">{item.variant} × {item.quantity}</p>
-                      </div>
-                      <div className="checkout-item-price">
-                        <ProductPrice priceString={unit * item.quantity} />
-                      </div>
-                    </div>
-                  )
-                })}
-              </div>
-
-              <div className="checkout-promo">
-                <label className="checkout-label" htmlFor="checkout-promo" style={{ display: 'block', marginBottom: '7px' }}>
-                  Promo Code
-                </label>
-                <div className="checkout-promo-row">
-                  <input
-                    id="checkout-promo"
-                    type="text"
-                    className="checkout-input"
-                    placeholder="Try NOMAD10"
-                    value={promoInput}
-                    disabled={promoApplied}
-                    onChange={(e) => {
-                      setPromoInput(e.target.value)
-                      if (promoError) setPromoError('')
-                    }}
-                  />
-                  <button
-                    type="button"
-                    className="checkout-promo-btn"
-                    onClick={handleApplyPromo}
-                    disabled={promoApplied}
-                  >
-                    {promoApplied ? 'Applied' : 'Apply'}
-                  </button>
-                </div>
-                {promoError && (
-                  <span className="checkout-error" role="alert" style={{ display: 'block', marginTop: '6px' }}>
-                    {promoError}
-                  </span>
-                )}
-                {promoApplied && (
-                  <div className="checkout-promo-success" role="status">
-                    <span>✓ NOMAD10 applied (10% off)</span>
-                    <button
-                      type="button"
-                      className="checkout-promo-remove"
-                      onClick={handleRemovePromo}
-                    >
-                      Remove
-                    </button>
-                  </div>
-                )}
-              </div>
-
-              <div className="checkout-totals">
-                <div className="checkout-total-row">
-                  <span>Subtotal</span>
-                  <span>{formatINR(totalPrice)}</span>
-                </div>
-                {promoApplied && (
-                  <div className="checkout-total-row checkout-total-row--discount">
-                    <span>Discount (NOMAD10)</span>
-                    <span>−{formatINR(discount)}</span>
-                  </div>
-                )}
-                <div className="checkout-total-row checkout-total-row--free">
-                  <span>Shipping</span>
-                  <strong>FREE</strong>
-                </div>
-                <div className="checkout-total-row checkout-total-row--grand">
-                  <span>Grand Total</span>
-                  <span>{formatINR(grandTotal)}</span>
-                </div>
-              </div>
-
-              <button
-                type="submit"
-                className="checkout-pay-cta"
-                disabled={processing}
-              >
-                {processing
-                  ? 'Processing...'
-                  : paymentTab === 'cod'
-                    ? `Place Order — ${formatINR(grandTotal)}`
-                    : `Pay ${formatINR(grandTotal)}`}
-              </button>
-
-              <p className="checkout-summary-note">
-                Simulated transaction for academic demonstration — no real payment is processed.
-              </p>
-            </aside>
+            {/* RIGHT COLUMN: PAYMENT DETAILS SUMMARY */}
+            <PaymentSummary
+              items={items}
+              totalItems={totalItems}
+              subtotal={totalPrice}
+              discount={discount}
+              grandTotal={grandTotal}
+              paymentTab={paymentTab}
+              upiApp={upiApp}
+              cardNumber={card.number}
+              bank={bank}
+              promoInput={promoInput}
+              onChangePromoInput={(val) => {
+                setPromoInput(val)
+                if (promoError) setPromoError('')
+              }}
+              promoApplied={promoApplied}
+              promoError={promoError}
+              onApplyPromo={handleApplyPromo}
+              onRemovePromo={handleRemovePromo}
+              processing={processing}
+            />
           </form>
         )}
       </div>
