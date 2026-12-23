@@ -39,17 +39,12 @@ export default function X1() {
   const livePrice = storeRecord ? storeRecord.price : variant.price
   const outOfStock = storeRecord ? (storeRecord.status === 'out_of_stock' || storeRecord.stock <= 0) : false
 
-  // Reset states and preload all gallery images when variant changes
+  // Reset UI state when variant changes (thumbnails eagerly cache all 4 gallery views)
   useEffect(() => {
     setActiveImageIndex(0)
     setQuantity(1)
     setActiveTab('description')
     window.scrollTo(0, 0)
-
-    variant.gallery.forEach((item) => {
-      const img = new Image()
-      img.src = item.src
-    })
   }, [variantId, variant])
 
   const gallery = variant.gallery
@@ -99,7 +94,11 @@ export default function X1() {
             <img 
               src={gallery[activeImageIndex].src} 
               alt={gallery[activeImageIndex].alt || `${variant.name} main view`}
-              width="1200" height="1500"
+              width="700"
+              height="700"
+              loading="eager"
+              fetchPriority="high"
+              decoding="async"
               className="x1-main-image"
             />
             {gallery.length > 1 && (
@@ -136,7 +135,15 @@ export default function X1() {
                   aria-selected={idx === activeImageIndex}
                   aria-label={`View image ${idx + 1}`}
                 >
-                  <img src={img.src} alt="" className="x1-thumbnail-img" loading="lazy" width="120" height="150" />
+                  <img
+                    src={img.src}
+                    alt=""
+                    className="x1-thumbnail-img"
+                    loading="eager"
+                    decoding="async"
+                    width="80"
+                    height="80"
+                  />
                 </button>
               ))}
             </div>

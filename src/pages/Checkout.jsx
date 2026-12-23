@@ -396,7 +396,7 @@ export default function Checkout() {
               {confirmedOrder.items.map(item => (
                 <div key={`${item.id}-${item.variant}`} className="checkout-item">
                   <div className="checkout-item-thumb">
-                    <img src={item.img} alt={item.name} />
+                    <img src={item.img} alt={item.name} width="70" height="70" loading="lazy" decoding="async" />
                   </div>
                   <div className="checkout-item-meta">
                     <h3 className="checkout-item-name">{item.name}</h3>

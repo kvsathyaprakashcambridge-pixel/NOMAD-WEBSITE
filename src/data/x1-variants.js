@@ -5,12 +5,6 @@ import layerImg from '../assets/x1-layer.webp'
 import moduleImg from '../assets/x1-module.webp'
 import rollImg from '../assets/x1-roll.webp'
 
-import galleryExterior1200 from '../assets/nomad-x1-gallery-01-exterior-1200.webp'
-import galleryInterior1200 from '../assets/nomad-x1-gallery-02-interior-1200.webp'
-import galleryLaptop1200 from '../assets/nomad-x1-gallery-03-laptop-1200.webp'
-import galleryRear1200 from '../assets/nomad-x1-gallery-04-rear-support-1200.webp'
-import galleryExpansion1200 from '../assets/nomad-x1-gallery-05-expansion-1200.webp'
-
 import x1Front from '../assets/nomad-x1 front first.webp'
 import x1Back from '../assets/nomad-x1 back second.webp'
 import x1Model from '../assets/nomad-x1 model third.webp'

@@ -57,8 +57,6 @@ function formatDate(iso) {
 
 export default function Admin() {
   const navigate = useNavigate()
-  const storageMode = adminStore.getStorageMode()
-  const isSupabase = storageMode === 'supabase'
 
   const [checkingAuth, setCheckingAuth] = useState(true)
   const [session, setSession] = useState(null)
@@ -346,11 +344,6 @@ export default function Admin() {
               </div>
               <span className="admin-console-label">Admin Console</span>
             </div>
-
-            <span className="admin-mode-pill">
-              <span className={`admin-mode-dot${isSupabase ? ' is-live' : ''}`} aria-hidden="true" />
-              {isSupabase ? 'Supabase Live' : 'Demo Mode'}
-            </span>
           </div>
 
           <nav className="admin-nav" role="tablist" aria-label="Dashboard sections">
@@ -641,7 +634,7 @@ export default function Admin() {
                       <article key={product.id} className="admin-product-card">
                         <div className="admin-product-head">
                           <div className="admin-product-thumb">
-                            <img src={PRODUCT_THUMBS[product.id] || obsidianImg} alt={product.name} />
+                            <img src={PRODUCT_THUMBS[product.id] || obsidianImg} alt={product.name} width="72" height="72" loading="lazy" decoding="async" />
                           </div>
                           <div style={{ flex: 1, minWidth: 0 }}>
                             <span className="admin-product-sku">{product.sku} · {product.variant}</span>

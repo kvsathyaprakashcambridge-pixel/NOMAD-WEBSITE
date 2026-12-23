@@ -88,12 +88,6 @@ export default function Features() {
   const [storeProducts, setStoreProducts] = useState(() => adminStore.getProductsSync())
 
   useEffect(() => {
-    // Preload all carousel images so view transitions never flash blank
-    ;[...ARC_VIEWS, ...VECTOR_VIEWS, ...RIDGE_VIEWS].forEach((view) => {
-      const img = new Image()
-      img.src = view.src
-    })
-
     let cancelled = false
     const syncProducts = () => {
       adminStore.getProducts().then((list) => {
@@ -158,6 +152,7 @@ export default function Features() {
           <BagViewsCarousel
             views={ARC_VIEWS}
             autoplay={true}
+            eagerHero={true}
             addPrice={arcInfo.price}
             outOfStock={arcInfo.outOfStock}
             onAddToManifest={() => handleAddBag('arc', 'NOMAD ARC', 'Sandstone', arcInfo.price, arcThumb)}

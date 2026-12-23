@@ -81,16 +81,6 @@ export default function ConfigurationSystem() {
   const shouldReduceMotion = useReducedMotion();
   const [activeMode, setActiveMode] = useState(0);
 
-  // Preload all three mode images so switching (click or scroll) renders 03 ESCAPE MODE immediately
-  useEffect(() => {
-    MODES.forEach((mode) => {
-      if (mode.image) {
-        const img = new Image();
-        img.src = mode.image;
-      }
-    });
-  }, []);
-
   if (isMobile) {
     return <MobileConfigurationSystem modes={MODES} activeMode={activeMode} setActiveMode={setActiveMode} shouldReduceMotion={shouldReduceMotion} />;
   }
@@ -258,7 +248,9 @@ function BagVisual({ activeMode, shouldReduceMotion, isTablet, labels, image, al
              key={activeMode}
              src={image} 
              alt={alt} 
-             loading="eager"
+             width="700"
+             height="700"
+             loading="lazy"
              decoding="async"
              className="config-bag-image"
              initial={{ opacity: 0, scale: shouldReduceMotion ? 1 : 0.985 }}
@@ -303,6 +295,10 @@ function MobileConfigurationSystem({ modes, activeMode, setActiveMode, shouldRed
                 key={activeMode}
                 src={modes[activeMode].image} 
                 alt={modes[activeMode].alt} 
+                width="700"
+                height="700"
+                loading="lazy"
+                decoding="async"
                 className="mobile-bag-image"
                 initial={{ opacity: 0, scale: shouldReduceMotion ? 1 : 0.985 }}
                 animate={{ 

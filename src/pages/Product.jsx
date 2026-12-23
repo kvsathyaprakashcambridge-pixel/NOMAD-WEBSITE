@@ -44,19 +44,14 @@ function flyToManifest(sourceEl, targetEl, onComplete) {
 // Gallery — optimised WebP variants
 import galleryExterior480 from '../assets/nomad-x1-gallery-01-exterior-480.webp'
 import galleryExterior800 from '../assets/nomad-x1-gallery-01-exterior-800.webp'
-import galleryExterior1200 from '../assets/nomad-x1-gallery-01-exterior-1200.webp'
 import galleryInterior480 from '../assets/nomad-x1-gallery-02-interior-480.webp'
 import galleryInterior800 from '../assets/nomad-x1-gallery-02-interior-800.webp'
-import galleryInterior1200 from '../assets/nomad-x1-gallery-02-interior-1200.webp'
 import galleryLaptop480 from '../assets/nomad-x1-gallery-03-laptop-480.webp'
 import galleryLaptop800 from '../assets/nomad-x1-gallery-03-laptop-800.webp'
-import galleryLaptop1200 from '../assets/nomad-x1-gallery-03-laptop-1200.webp'
 import galleryRear480 from '../assets/nomad-x1-gallery-04-rear-support-480.webp'
 import galleryRear800 from '../assets/nomad-x1-gallery-04-rear-support-800.webp'
-import galleryRear1200 from '../assets/nomad-x1-gallery-04-rear-support-1200.webp'
 import galleryExpansion480 from '../assets/nomad-x1-gallery-05-expansion-480.webp'
 import galleryExpansion800 from '../assets/nomad-x1-gallery-05-expansion-800.webp'
-import galleryExpansion1200 from '../assets/nomad-x1-gallery-05-expansion-1200.webp'
 
 const BEST_SELLERS = [
   { index: '01 / CITY',  series: 'Minimal everyday carry',    name: 'NOMAD ARC',    colour: 'Sandstone', price: 3999, img: arcImg,    alt: 'NOMAD ARC minimalist sandstone backpack',          cls: 'best-seller-card-arc' },
@@ -113,8 +108,8 @@ const SYSTEM_GALLERY = [
       'Protected front access',
       'Balanced carry profile',
     ],
-    image: galleryExterior1200,
-    srcSet: `${galleryExterior480} 480w, ${galleryExterior800} 800w, ${galleryExterior1200} 1200w`,
+    image: galleryExterior800,
+    srcSet: `${galleryExterior480} 480w, ${galleryExterior800} 700w`,
     alt: 'NOMAD X1 exterior silhouette',
   },
   {
@@ -132,8 +127,8 @@ const SYSTEM_GALLERY = [
       'Accessible organiser areas',
       'Clearer everyday packing',
     ],
-    image: galleryInterior1200,
-    srcSet: `${galleryInterior480} 480w, ${galleryInterior800} 800w, ${galleryInterior1200} 1200w`,
+    image: galleryInterior800,
+    srcSet: `${galleryInterior480} 480w, ${galleryInterior800} 700w`,
     alt: 'NOMAD X1 interior organisation',
   },
   {
@@ -151,8 +146,8 @@ const SYSTEM_GALLERY = [
       'Close-to-body placement',
       'Separated from main storage',
     ],
-    image: galleryLaptop1200,
-    srcSet: `${galleryLaptop480} 480w, ${galleryLaptop800} 800w, ${galleryLaptop1200} 1200w`,
+    image: galleryLaptop800,
+    srcSet: `${galleryLaptop480} 480w, ${galleryLaptop800} 700w`,
     alt: 'NOMAD X1 laptop compartment',
   },
   {
@@ -170,8 +165,8 @@ const SYSTEM_GALLERY = [
       'Contoured shoulder straps',
       'Discreet body-side access',
     ],
-    image: galleryRear1200,
-    srcSet: `${galleryRear480} 480w, ${galleryRear800} 800w, ${galleryRear1200} 1200w`,
+    image: galleryRear800,
+    srcSet: `${galleryRear480} 480w, ${galleryRear800} 700w`,
     alt: 'NOMAD X1 padded rear support',
   },
   {
@@ -189,8 +184,8 @@ const SYSTEM_GALLERY = [
       'Structured side profile',
       'Adaptable daily capacity',
     ],
-    image: galleryExpansion1200,
-    srcSet: `${galleryExpansion480} 480w, ${galleryExpansion800} 800w, ${galleryExpansion1200} 1200w`,
+    image: galleryExpansion800,
+    srcSet: `${galleryExpansion480} 480w, ${galleryExpansion800} 700w`,
     alt: 'NOMAD X1 expanded side profile',
   },
 ]
@@ -250,19 +245,6 @@ export default function Product() {
   const [activeGalleryItem, setActiveGalleryItem] = useState('exterior')
   const [galleryVisible, setGalleryVisible] = useState(false)
   const galleryRef = useRef(null)
-  const preloadedUrls = useRef(new Set())
-
-  const preloadGalleryUrl = (url) => {
-    if (!url || preloadedUrls.current.has(url)) return
-    preloadedUrls.current.add(url)
-    const img = new Image()
-    img.src = url
-  }
-
-  // Preload all 5 X1 interactive gallery images on mount so view switching has zero flash
-  useEffect(() => {
-    SYSTEM_GALLERY.forEach((item) => preloadGalleryUrl(item.image))
-  }, [])
 
   // Scroll/step helper for explicit Previous & Next controls in "ONE SYSTEM. SIX DISTINCT EXPRESSIONS."
   const stepX1Carousel = (delta) => {
@@ -475,7 +457,7 @@ export default function Product() {
           </header>
 
           <div className="best-sellers-grid" role="list" aria-label="NOMAD best-selling backpacks">
-            {BEST_SELLERS.map(p => {
+            {BEST_SELLERS.map((p, idx) => {
               const productKey = p.name.split(' ')[1].toLowerCase()
               const isHighlighted = highlightedProduct === productKey
               const { price: livePrice, outOfStock } = getStoreInfo(productKey, p.price)
@@ -495,7 +477,15 @@ export default function Product() {
                 <div className="best-seller-visual">
                   <span className="best-seller-index">{p.index}</span>
                   <span className="best-seller-watermark" aria-hidden="true">NOMAD</span>
-                  <img src={p.img} alt={p.alt} width="800" height="1000" loading="lazy" decoding="async" />
+                  <img
+                    src={p.img}
+                    alt={p.alt}
+                    width="700"
+                    height="700"
+                    loading="eager"
+                    fetchPriority={idx === 0 ? 'high' : undefined}
+                    decoding="async"
+                  />
                 </div>
                 <div className="best-seller-info">
                   <div>
@@ -628,7 +618,7 @@ export default function Product() {
                     <div className="best-seller-visual">
                       <span className="best-seller-index">{p.index}</span>
                       <span className="best-seller-watermark" aria-hidden="true">NOMAD</span>
-                      <img src={p.img} alt={p.alt} width="800" height="1000" loading={i === 0 ? "eager" : "lazy"} decoding="async" />
+                      <img src={p.img} alt={p.alt} width="700" height="700" loading="lazy" decoding="async" />
                     </div>
                     <div className="best-seller-info">
                       <div>
@@ -718,12 +708,12 @@ export default function Product() {
                     srcSet={item.srcSet}
                     sizes="(max-width: 767px) 90vw, (max-width: 1099px) min(560px, 100%), 45vw"
                     alt={item.alt}
-                    loading="eager"
+                    loading="lazy"
                     decoding="async"
                     aria-hidden={!isActive}
                     className="x1-system-viewer__image"
-                    width={1200}
-                    height={1490}
+                    width={700}
+                    height={869}
                     style={{
                       position: 'absolute',
                       inset: 0,
@@ -772,8 +762,6 @@ export default function Product() {
                       className={`x1-system-viewer__selector ${isActive ? 'is-active' : ''}`}
                       aria-pressed={isActive}
                       onClick={() => setActiveGalleryItem(item.id)}
-                      onPointerEnter={() => preloadGalleryUrl(item.image)}
-                      onFocus={() => preloadGalleryUrl(item.image)}
                     >
                       <span className="x1-system-viewer__selector-number">
                         {item.number}

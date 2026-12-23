@@ -1,0 +1,416 @@
+{
+  "BACK VIEW.webp": {
+    "size": 26290,
+    "width": 700,
+    "height": 700,
+    "maxWidth": 700
+  },
+  "FONT VIEW.webp": {
+    "size": 15294,
+    "width": 700,
+    "height": 700,
+    "maxWidth": 700
+  },
+  "INTERIER VIEW.webp": {
+    "size": 34210,
+    "width": 700,
+    "height": 700,
+    "maxWidth": 700
+  },
+  "REPLACE-HERO.webp": {
+    "size": 42790,
+    "width": 1000,
+    "height": 1000,
+    "maxWidth": 1000
+  },
+  "RIDGE BACK.webp": {
+    "size": 26056,
+    "width": 700,
+    "height": 700,
+    "maxWidth": 700
+  },
+  "RIDGE FRONT.webp": {
+    "size": 32180,
+    "width": 700,
+    "height": 700,
+    "maxWidth": 700
+  },
+  "RIDGE INTEROR.webp": {
+    "size": 41456,
+    "width": 700,
+    "height": 700,
+    "maxWidth": 700
+  },
+  "VECTOR BACK.webp": {
+    "size": 27134,
+    "width": 700,
+    "height": 700,
+    "maxWidth": 700
+  },
+  "VECTOR FRONT.webp": {
+    "size": 21356,
+    "width": 700,
+    "height": 700,
+    "maxWidth": 700
+  },
+  "VECTOR INTEROR.webp": {
+    "size": 39786,
+    "width": 700,
+    "height": 700,
+    "maxWidth": 700
+  },
+  "daily-mode replace.webp": {
+    "size": 21774,
+    "width": 700,
+    "height": 700,
+    "maxWidth": 700
+  },
+  "founder replace.webp": {
+    "size": 37428,
+    "width": 1000,
+    "height": 572,
+    "maxWidth": 1000
+  },
+  "mode-creator.webp": {
+    "size": 23448,
+    "width": 700,
+    "height": 700,
+    "maxWidth": 700
+  },
+  "mode-escape.webp": {
+    "size": 35710,
+    "width": 700,
+    "height": 700,
+    "maxWidth": 700
+  },
+  "nomad-eye-logo.png": {
+    "size": 7094,
+    "width": 128,
+    "height": 127,
+    "maxWidth": 128
+  },
+  "nomad-x1 back second.webp": {
+    "size": 22520,
+    "width": 700,
+    "height": 700,
+    "maxWidth": 700
+  },
+  "nomad-x1 front first.webp": {
+    "size": 16128,
+    "width": 700,
+    "height": 700,
+    "maxWidth": 700
+  },
+  "nomad-x1 interior fourth.webp": {
+    "size": 34968,
+    "width": 700,
+    "height": 700,
+    "maxWidth": 700
+  },
+  "nomad-x1 model third.webp": {
+    "size": 39156,
+    "width": 700,
+    "height": 700,
+    "maxWidth": 700
+  },
+  "nomad-x1-back-view.webp": {
+    "size": 27866,
+    "width": 700,
+    "height": 700,
+    "maxWidth": 700
+  },
+  "nomad-x1-front-view.webp": {
+    "size": 22552,
+    "width": 700,
+    "height": 700,
+    "maxWidth": 700
+  },
+  "nomad-x1-gallery-01-exterior-1200.webp": {
+    "size": 25210,
+    "width": 700,
+    "height": 869,
+    "maxWidth": 700
+  },
+  "nomad-x1-gallery-01-exterior-480.webp": {
+    "size": 18940,
+    "width": 480,
+    "height": 596,
+    "maxWidth": 480
+  },
+  "nomad-x1-gallery-01-exterior-800.webp": {
+    "size": 26654,
+    "width": 700,
+    "height": 869,
+    "maxWidth": 700
+  },
+  "nomad-x1-gallery-02-interior-1200.webp": {
+    "size": 32038,
+    "width": 700,
+    "height": 869,
+    "maxWidth": 700
+  },
+  "nomad-x1-gallery-02-interior-480.webp": {
+    "size": 22124,
+    "width": 480,
+    "height": 596,
+    "maxWidth": 480
+  },
+  "nomad-x1-gallery-02-interior-800.webp": {
+    "size": 31934,
+    "width": 700,
+    "height": 869,
+    "maxWidth": 700
+  },
+  "nomad-x1-gallery-03-laptop-1200.webp": {
+    "size": 30024,
+    "width": 700,
+    "height": 869,
+    "maxWidth": 700
+  },
+  "nomad-x1-gallery-03-laptop-480.webp": {
+    "size": 22206,
+    "width": 480,
+    "height": 596,
+    "maxWidth": 480
+  },
+  "nomad-x1-gallery-03-laptop-800.webp": {
+    "size": 30692,
+    "width": 700,
+    "height": 869,
+    "maxWidth": 700
+  },
+  "nomad-x1-gallery-04-rear-support-1200.webp": {
+    "size": 39456,
+    "width": 700,
+    "height": 869,
+    "maxWidth": 700
+  },
+  "nomad-x1-gallery-04-rear-support-480.webp": {
+    "size": 25260,
+    "width": 480,
+    "height": 596,
+    "maxWidth": 480
+  },
+  "nomad-x1-gallery-04-rear-support-800.webp": {
+    "size": 37090,
+    "width": 700,
+    "height": 869,
+    "maxWidth": 700
+  },
+  "nomad-x1-gallery-05-expansion-1200.webp": {
+    "size": 36066,
+    "width": 700,
+    "height": 869,
+    "maxWidth": 700
+  },
+  "nomad-x1-gallery-05-expansion-480.webp": {
+    "size": 22408,
+    "width": 480,
+    "height": 596,
+    "maxWidth": 480
+  },
+  "nomad-x1-gallery-05-expansion-800.webp": {
+    "size": 34930,
+    "width": 700,
+    "height": 869,
+    "maxWidth": 700
+  },
+  "nomad-x1-interior-view.webp": {
+    "size": 38064,
+    "width": 700,
+    "height": 700,
+    "maxWidth": 700
+  },
+  "nomad-x1-obsidian-uploaded.webp": {
+    "size": 23882,
+    "width": 700,
+    "height": 700,
+    "maxWidth": 700
+  },
+  "nomad-x1-orbit.webp": {
+    "size": 20576,
+    "width": 700,
+    "height": 700,
+    "maxWidth": 700
+  },
+  "replace arc.webp": {
+    "size": 20764,
+    "width": 700,
+    "height": 700,
+    "maxWidth": 700
+  },
+  "replace ridge.webp": {
+    "size": 26204,
+    "width": 700,
+    "height": 700,
+    "maxWidth": 700
+  },
+  "replace vector.webp": {
+    "size": 21312,
+    "width": 700,
+    "height": 700,
+    "maxWidth": 700
+  },
+  "sathya-prakash-signature-600.webp": {
+    "size": 37334,
+    "width": 600,
+    "height": 165,
+    "maxWidth": 700
+  },
+  "sathya-prakash-signature.png": {
+    "size": 22958,
+    "width": 600,
+    "height": 165,
+    "maxWidth": 600
+  },
+  "x1-armor back second.webp": {
+    "size": 21112,
+    "width": 700,
+    "height": 700,
+    "maxWidth": 700
+  },
+  "x1-armor front first.webp": {
+    "size": 23028,
+    "width": 700,
+    "height": 700,
+    "maxWidth": 700
+  },
+  "x1-armor interior fourth.webp": {
+    "size": 35040,
+    "width": 700,
+    "height": 700,
+    "maxWidth": 700
+  },
+  "x1-armor model third.webp": {
+    "size": 30616,
+    "width": 700,
+    "height": 700,
+    "maxWidth": 700
+  },
+  "x1-armor.webp": {
+    "size": 26434,
+    "width": 700,
+    "height": 700,
+    "maxWidth": 700
+  },
+  "x1-facet back second.webp": {
+    "size": 20196,
+    "width": 700,
+    "height": 700,
+    "maxWidth": 700
+  },
+  "x1-facet front first.webp": {
+    "size": 14578,
+    "width": 700,
+    "height": 700,
+    "maxWidth": 700
+  },
+  "x1-facet interior fourth.webp": {
+    "size": 23268,
+    "width": 700,
+    "height": 700,
+    "maxWidth": 700
+  },
+  "x1-facet model third.webp": {
+    "size": 26866,
+    "width": 700,
+    "height": 700,
+    "maxWidth": 700
+  },
+  "x1-facet.webp": {
+    "size": 24526,
+    "width": 700,
+    "height": 700,
+    "maxWidth": 700
+  },
+  "x1-layer back second.webp": {
+    "size": 23112,
+    "width": 700,
+    "height": 700,
+    "maxWidth": 700
+  },
+  "x1-layer front first.webp": {
+    "size": 19628,
+    "width": 700,
+    "height": 700,
+    "maxWidth": 700
+  },
+  "x1-layer interior fourth.webp": {
+    "size": 30282,
+    "width": 700,
+    "height": 700,
+    "maxWidth": 700
+  },
+  "x1-layer model third.webp": {
+    "size": 26506,
+    "width": 700,
+    "height": 700,
+    "maxWidth": 700
+  },
+  "x1-layer.webp": {
+    "size": 25918,
+    "width": 700,
+    "height": 700,
+    "maxWidth": 700
+  },
+  "x1-module back second.webp": {
+    "size": 39162,
+    "width": 700,
+    "height": 700,
+    "maxWidth": 700
+  },
+  "x1-module front first.webp": {
+    "size": 44294,
+    "width": 700,
+    "height": 700,
+    "maxWidth": 700
+  },
+  "x1-module interior fourth.webp": {
+    "size": 62926,
+    "width": 700,
+    "height": 700,
+    "maxWidth": 700
+  },
+  "x1-module model third.webp": {
+    "size": 45234,
+    "width": 700,
+    "height": 700,
+    "maxWidth": 700
+  },
+  "x1-module.webp": {
+    "size": 26884,
+    "width": 700,
+    "height": 700,
+    "maxWidth": 700
+  },
+  "x1-roll back second.webp": {
+    "size": 38592,
+    "width": 700,
+    "height": 700,
+    "maxWidth": 700
+  },
+  "x1-roll front first.webp": {
+    "size": 28466,
+    "width": 700,
+    "height": 700,
+    "maxWidth": 700
+  },
+  "x1-roll interior fourth.webp": {
+    "size": 72740,
+    "width": 700,
+    "height": 700,
+    "maxWidth": 700
+  },
+  "x1-roll model third.webp": {
+    "size": 86474,
+    "width": 700,
+    "height": 700,
+    "maxWidth": 700
+  },
+  "x1-roll.webp": {
+    "size": 25804,
+    "width": 700,
+    "height": 700,
+    "maxWidth": 700
+  }
+}

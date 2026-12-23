@@ -20,6 +20,7 @@ export const BagViewsCarousel = ({
   colors = {},
   fontSizes = {},
   reverse = false,
+  eagerHero = false,
   onAddToManifest,
   addPrice,
   outOfStock = false,
@@ -182,7 +183,10 @@ export const BagViewsCarousel = ({
                 alt={view.name}
                 className="testimonial-image"
                 data-index={index}
-                loading="eager"
+                width="700"
+                height="700"
+                loading={eagerHero && index === 0 ? "eager" : "lazy"}
+                fetchPriority={eagerHero && index === 0 ? "high" : undefined}
                 decoding="async"
               />
             </div>
@@ -284,7 +288,6 @@ export const BagViewsCarousel = ({
           width: 100%;
           height: 100%;
           border-radius: 1.5rem;
-          overflow: hidden;
           background: linear-gradient(135deg, rgba(255, 255, 255, 0.9) 0%, rgba(255, 255, 255, 0.65) 100%);
           backdrop-filter: blur(16px);
           -webkit-backdrop-filter: blur(16px);
@@ -295,13 +298,13 @@ export const BagViewsCarousel = ({
           display: flex;
           align-items: center;
           justify-content: center;
-          padding: 1.25rem;
+          padding: 0.5rem;
         }
         .testimonial-image {
           width: 100%;
           height: 100%;
           object-fit: contain;
-          transform: scale(1.06);
+          transform: scale(1.35);
         }
         .testimonial-content {
           display: flex;

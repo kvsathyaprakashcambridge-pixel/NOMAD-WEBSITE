@@ -160,7 +160,15 @@ export default function ManifestPanel() {
                         
                         <div style={{ display: 'flex', gap: '16px' }}>
                           <div style={{ flexShrink: 0, width: '70px', height: '70px', background: 'rgba(255,255,255,0.03)', borderRadius: '8px', overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                            <img src={item.img} alt={item.name} style={{ width: '80%', height: 'auto', objectFit: 'contain' }} />
+                            <img
+                              src={item.img}
+                              alt={item.name}
+                              width="70"
+                              height="70"
+                              loading="lazy"
+                              decoding="async"
+                              style={{ width: '80%', height: 'auto', objectFit: 'contain' }}
+                            />
                           </div>
                           
                           <div style={{ flexGrow: 1, display: 'flex', flexDirection: 'column' }}>

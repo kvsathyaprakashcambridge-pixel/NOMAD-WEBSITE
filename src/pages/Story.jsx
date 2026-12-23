@@ -24,9 +24,10 @@ export default function Story() {
           src={founderPhoto}
           alt="Sathiya Prakash, Founder of NOMAD"
           className="story-founder-visual__photo"
-          width="1200"
-          height="800"
-          loading="lazy"
+          width="1000"
+          height="572"
+          loading="eager"
+          fetchPriority="high"
           decoding="async"
         />
 

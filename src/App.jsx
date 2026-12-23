@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import ScrollToTop from './components/ScrollToTop'
 import Header from './components/Header'
@@ -15,6 +15,7 @@ import X1 from './pages/X1'
 import { LoaderProvider } from './context/LoaderContext'
 import { CartProvider } from './context/CartContext'
 import { adminStore } from './lib/adminStore.ts'
+import { scheduleImageWarmup } from './lib/imageWarmup.ts'
 import './styles/globals.css'
 import './styles/home.css'
 
@@ -74,6 +75,10 @@ function AppInner() {
 }
 
 function App() {
+  useEffect(() => {
+    scheduleImageWarmup()
+  }, [])
+
   return (
     <BrowserRouter>
       <LoaderProvider>

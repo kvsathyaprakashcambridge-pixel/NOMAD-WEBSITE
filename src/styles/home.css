@@ -373,10 +373,10 @@
   position: relative;
   z-index: 1;
   width: min(100%, 88vw);
+  height: auto;
   max-height: 100%;
   object-fit: contain;
   display: block;
-  clip-path: inset(0 0 17.2% 0);
 }
 
 .feature-ring {
@@ -510,6 +510,7 @@
   display: grid;
   place-items: center;
   min-height: 520px;
+  background: #edeae1;
   overflow: hidden;
 }
 .product-focus-code {
@@ -855,6 +856,8 @@
 }
 .best-seller-visual img {
   width: 86%;
+  height: auto;
+  aspect-ratio: 1 / 1;
   max-height: 360px;
   object-fit: contain;
   display: block;
@@ -1020,7 +1023,7 @@
     transform: none;
     background: #efede7;
   }
-  .feature-product-bag { width: min(620px, 92vw); max-height: 510px; clip-path: inset(0 0 17.2% 0); margin: 0 auto; }
+  .feature-product-bag { width: min(620px, 92vw); height: auto; max-height: 510px; margin: 0 auto; }
   .feature-product-signature { left: 63%; top: 38%; width: min(118px, 22vw); }
   .feature-ring {
     position: static;

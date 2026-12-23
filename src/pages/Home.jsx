@@ -144,6 +144,17 @@ export default function Home() {
   const [activeImg, setActiveImg] = useState(0)
   const [selectedFeatureIndex, setSelectedFeatureIndex] = useState(0)
   const [hoveredFeatureIndex, setHoveredFeatureIndex] = useState(null)
+  const [isMobileOrbit, setIsMobileOrbit] = useState(() =>
+    typeof window !== 'undefined' ? window.matchMedia('(max-width: 767px)').matches : false
+  )
+
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 767px)')
+    const onChange = (e) => setIsMobileOrbit(e.matches)
+    setIsMobileOrbit(mq.matches)
+    mq.addEventListener('change', onChange)
+    return () => mq.removeEventListener('change', onChange)
+  }, [])
   
   const displayedFeatureIndex = hoveredFeatureIndex ?? selectedFeatureIndex
   const hasHover = typeof window !== 'undefined' ? window.matchMedia("(hover: hover) and (pointer: fine)").matches : false
@@ -208,15 +219,7 @@ export default function Home() {
     visible: { opacity: 1, x: `calc(-50% + 15px)`, y: 13, scale: 1.180, filter: 'blur(0px)', transition: { delay: 0.32 * tScale, duration: 0.45 * tScale, ease: [0.16, 1, 0.3, 1] } }
   };
 
-  /* Preload Product Focus view-switcher images (Front / Back / Interior) */
-  useEffect(() => {
-    GALLERY_IMAGES.forEach((item) => {
-      const img = new Image()
-      img.src = item.src
-    })
-  }, [])
-
-  /* Reveal observer */
+  /* Reveal observer (secondary Product Focus slides warm after idle via imageWarmup) */
   useEffect(() => {
     const io = new IntersectionObserver(
       (entries) => entries.forEach(e => {
@@ -253,6 +256,10 @@ export default function Home() {
               className="hero-bag-image"
               src={heroFull}
               alt="Black NOMAD X1 modular backpack shown from the front"
+              width="1000"
+              height="1000"
+              loading="eager"
+              decoding="async"
               fetchPriority="high"
               initial={false} animate="visible" variants={bagVariants}
             />
@@ -271,6 +278,7 @@ export default function Home() {
             <p className="lede">Every feature is positioned around one adaptable carry system for study, work and short journeys.</p>
           </header>
 
+          {!isMobileOrbit ? (
           <div className="feature-orbit-layout">
             <div className="feature-info-panel-left">
               <AnimatePresence mode="wait">
@@ -297,6 +305,8 @@ export default function Home() {
                     className="feature-product-bag"
                     src={orbitBag}
                     alt="NOMAD X1 modular backpack shown from the front"
+                    width="700"
+                    height="700"
                     loading="lazy"
                     decoding="async"
                   />
@@ -342,12 +352,14 @@ export default function Home() {
               </AnimatePresence>
             </div>
           </div>
-
+          ) : (
           <div className="feature-mobile-layout">
             <img
               className="feature-mobile-bag"
               src={orbitBag}
               alt="NOMAD X1 modular backpack shown from the front"
+              width="700"
+              height="700"
               loading="lazy"
               decoding="async"
             />
@@ -388,6 +400,7 @@ export default function Home() {
               </AnimatePresence>
             </div>
           </div>
+          )}
         </div>
       </section>
 
@@ -407,7 +420,9 @@ export default function Home() {
                     id={i === activeImg ? 'product-focus-image' : undefined}
                     src={img.src}
                     alt={img.alt}
-                    loading="eager"
+                    width="700"
+                    height="700"
+                    loading="lazy"
                     decoding="async"
                     aria-hidden={activeImg !== i}
                     className={`product-focus-slide${activeImg === i ? ' is-active' : ''}`}
