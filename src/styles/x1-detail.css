@@ -325,8 +325,8 @@
 /* ─── Mobile Responsiveness (<= 767px) ─── */
 @media (max-width: 767px) {
   .x1-detail-page {
-    padding-top: 80px;
-    padding-bottom: calc(40px + max(12px, env(safe-area-inset-bottom)) + 71px); /* account for mobile menu */
+    padding-top: 76px;
+    padding-bottom: 56px;
   }
 
   .x1-detail-container {
@@ -338,49 +338,84 @@
 
   .x1-gallery-section,
   .x1-info-section {
-    display: contents; 
+    display: contents;
   }
 
-  /* Specific mobile ordering */
-  .x1-back-link { order: 1; margin-bottom: 24px; margin-top: 0; }
-  .x1-product-series { order: 2; margin-bottom: 8px; }
-  .x1-product-title { order: 3; font-size: 2.2rem; margin-bottom: 8px; }
-  .x1-product-color { order: 4; margin-bottom: 24px; }
-  
-  .x1-main-image-container { 
-    order: 5; 
-    padding: 16px; 
-    aspect-ratio: 1 / 1.1; 
-    margin-bottom: 16px;
-    width: 100%;
-  }
-  
-  .x1-thumbnails { 
-    order: 6; 
-    padding-bottom: 12px;
-    margin-bottom: 24px;
+  .x1-main-image-container {
+    order: 1;
+    padding: 12px;
+    aspect-ratio: 1 / 1;
+    margin-bottom: 12px;
     width: 100%;
   }
 
-  .x1-product-price { order: 7; margin-bottom: 32px; }
-  
-  .x1-tabs { order: 8; margin-bottom: 32px; width: 100%; }
-  
-  .x1-actions-wrapper {
-    order: 9;
-    position: sticky;
-    bottom: calc(max(12px, env(safe-area-inset-bottom)) + 70px); /* above mobile menu */
-    background: #F3EFE5;
-    padding-top: 20px;
-    padding-bottom: 20px;
-    margin-top: 0;
-    z-index: 10;
+  .x1-thumbnails {
+    order: 2;
+    padding-bottom: 8px;
+    margin-bottom: 20px;
+    gap: 10px;
     width: 100%;
   }
 
   .x1-thumbnail-btn {
-    flex: 0 0 70px;
-    height: 70px;
+    flex: 0 0 64px;
+    height: 64px;
+    padding: 6px;
+  }
+
+  .x1-back-link {
+    order: 3;
+    min-height: 44px;
+    margin-bottom: 8px;
+    margin-top: 0;
+  }
+
+  .x1-product-series { order: 4; margin-bottom: 6px; }
+  .x1-product-title { order: 5; font-size: clamp(2rem, 9vw, 2.75rem); margin-bottom: 6px; }
+  .x1-product-color { order: 6; margin-bottom: 10px; }
+  .x1-product-price { order: 7; margin-bottom: 18px; }
+
+  .x1-actions-wrapper {
+    order: 8;
+    position: static;
+    background: transparent;
+    padding: 16px 0 22px;
+    margin-top: 0;
+    margin-bottom: 8px;
+    width: 100%;
+  }
+
+  .x1-add-btn {
+    height: 48px;
+    min-height: 48px;
+    width: 100%;
+  }
+
+  .x1-tabs {
+    order: 9;
+    margin-bottom: 16px;
+    width: 100%;
+  }
+
+  .x1-tab-list {
+    overflow-x: auto;
+    white-space: nowrap;
+    gap: 20px;
+    scrollbar-width: none;
+  }
+
+  .x1-tab-list::-webkit-scrollbar {
+    display: none;
+  }
+
+  .x1-tab-btn {
+    flex: 0 0 auto;
+    min-height: 44px;
+  }
+
+  .x1-gallery-btn {
+    width: 44px;
+    height: 44px;
   }
 }
 

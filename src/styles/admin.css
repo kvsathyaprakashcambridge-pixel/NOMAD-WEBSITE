@@ -930,8 +930,92 @@
   }
 }
 
+@media (max-width: 767px) {
+  .admin-main {
+    padding: 18px 16px calc(32px + env(safe-area-inset-bottom));
+  }
+  .admin-sidebar {
+    padding: 12px 16px 10px;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: 10px 12px;
+  }
+  .admin-sidebar > div:first-child {
+    display: contents;
+  }
+  .admin-sidebar-top {
+    order: 1;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .admin-console-label {
+    display: inline-block;
+    margin: 0;
+    font-size: 0.65rem;
+  }
+  .admin-sidebar-footer {
+    order: 2;
+    padding-top: 0;
+    border-top: none;
+    align-items: flex-end;
+    justify-content: flex-end;
+  }
+  .admin-sidebar-meta {
+    display: none;
+  }
+  .admin-sidebar-actions {
+    width: auto;
+    display: flex;
+    gap: 6px;
+  }
+  .admin-side-link,
+  .admin-side-signout {
+    min-height: 44px;
+    padding: 0 12px;
+    font-size: 0.74rem;
+    white-space: nowrap;
+  }
+  .admin-nav {
+    order: 3;
+    grid-column: 1 / -1;
+    margin-top: 0;
+  }
+  .admin-nav-btn {
+    min-height: 44px;
+    padding: 8px 14px;
+  }
+  .admin-filter-pill,
+  .admin-btn-primary,
+  .admin-btn-ghost,
+  .admin-btn-danger {
+    min-height: 44px;
+  }
+  .admin-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .admin-overview-grid,
+  .admin-products-grid,
+  .admin-product-fields,
+  .admin-order-summary,
+  .admin-order-details,
+  .admin-promo-form {
+    grid-template-columns: 1fr;
+  }
+  .admin-input,
+  .admin-select,
+  .admin-search-input,
+  .admin-status-select {
+    font-size: 16px;
+  }
+}
+
 @media (max-width: 599px) {
-  .admin-kpi-grid,
+  .admin-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
   .admin-product-fields,
   .admin-order-summary,
   .admin-promo-form {
@@ -939,12 +1023,12 @@
   }
 
   .admin-sidebar-actions {
-    width: 100%;
+    width: auto;
   }
 
   .admin-sidebar-footer {
-    flex-direction: column;
-    align-items: stretch;
+    flex-direction: row;
+    align-items: center;
   }
 
   .admin-input,

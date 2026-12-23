@@ -85,15 +85,16 @@ export default function ManifestPanel() {
             }}
           >
             {/* Header */}
-            <header style={{ padding: '40px 32px 24px', flexShrink: 0, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+            <header className="manifest-header" style={{ padding: '40px 32px 24px', flexShrink: 0, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
               <div>
                 <p className="eyebrow" style={{ color: 'rgba(255,255,255,0.5)', marginBottom: '8px' }}>Your loadout</p>
                 <h2 style={{ fontFamily: 'Syne, sans-serif', fontSize: '28px', margin: 0 }}>The Manifest</h2>
               </div>
               <button 
                 type="button"
+                className="manifest-close-btn"
                 onClick={() => dispatch({ type: 'TOGGLE_PANEL', payload: false })}
-                style={{ background: 'none', border: 'none', color: '#fff', cursor: 'pointer', padding: '8px', margin: '-8px' }}
+                style={{ background: 'none', border: 'none', color: '#fff', cursor: 'pointer', padding: '8px', margin: '-8px', minWidth: '44px', minHeight: '44px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
                 aria-label="Close Manifest"
               >
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
@@ -186,6 +187,7 @@ export default function ManifestPanel() {
                               <div style={{ display: 'flex', alignItems: 'center', border: '1px solid rgba(255,255,255,0.2)', borderRadius: '4px' }}>
                                 <button 
                                   type="button"
+                                  className="manifest-qty-btn"
                                   onClick={() => dispatch({ type: 'DECREMENT', payload: item })}
                                   style={{ background: 'none', border: 'none', color: '#fff', padding: '4px 12px', cursor: 'pointer' }}
                                   aria-label="Decrease quantity"
@@ -193,6 +195,7 @@ export default function ManifestPanel() {
                                 <span style={{ fontSize: '13px', width: '24px', textAlign: 'center', fontWeight: 600, fontFamily: "'Manrope', 'Inter', sans-serif", fontVariantNumeric: 'tabular-nums' }}>{item.quantity}</span>
                                 <button 
                                   type="button"
+                                  className="manifest-qty-btn"
                                   onClick={() => dispatch({ type: 'INCREMENT', payload: item })}
                                   style={{ background: 'none', border: 'none', color: '#fff', padding: '4px 12px', cursor: 'pointer' }}
                                   aria-label="Increase quantity"
@@ -218,6 +221,7 @@ export default function ManifestPanel() {
 
             {/* Footer */}
             <footer 
+              className="manifest-footer"
               style={{ 
                 flexShrink: 0, 
                 padding: '24px 32px calc(24px + max(12px, env(safe-area-inset-bottom)))', 

@@ -376,7 +376,8 @@ export default function Home() {
                     aria-label={pin.title}
                     onClick={() => setSelectedFeatureIndex(index)}
                   >
-                    {pin.svg}
+                    <span className="feature-mobile-icon-badge" aria-hidden="true">{pin.svg}</span>
+                    <span className="feature-mobile-button-title">{pin.title}</span>
                   </button>
                 );
               })}

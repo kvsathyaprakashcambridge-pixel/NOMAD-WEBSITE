@@ -845,11 +845,18 @@
     width: min(calc(100% - 32px), 1200px);
   }
   .checkout-page {
-    padding-bottom: calc(112px + env(safe-area-inset-bottom));
+    padding-top: 84px;
+    padding-bottom: calc(64px + env(safe-area-inset-bottom));
+  }
+  .checkout-grid {
+    gap: 16px;
+  }
+  .checkout-left-col {
+    gap: 16px;
   }
   .checkout-card {
     border-radius: 18px;
-    padding: 20px 18px;
+    padding: 20px 16px;
   }
   .checkout-card-header {
     flex-wrap: wrap;
@@ -867,9 +874,14 @@
   .checkout-select {
     font-size: 16px;
   }
+  .checkout-pay-cta {
+    width: 100%;
+    min-height: 52px;
+  }
   .checkout-receipt-actions .btn,
   .checkout-receipt-actions button {
     width: 100%;
+    min-height: 48px;
   }
 }
 

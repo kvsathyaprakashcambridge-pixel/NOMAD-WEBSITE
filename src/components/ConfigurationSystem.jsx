@@ -288,6 +288,25 @@ function MobileConfigurationSystem({ modes, activeMode, setActiveMode, shouldRed
 
          <h2>ONE SYSTEM. THREE MODES.</h2>
          <p className="lede light-copy">NOMAD X1 adapts its organisation and capacity around what the day requires.</p>
+
+         <div className="mobile-tabs" role="tablist" aria-label="Choose NOMAD X1 mode">
+           {modes.map((mode, idx) => {
+             const shortName = mode.title.split(' ')[0].toLowerCase()
+             const label = `${mode.num} ${shortName.charAt(0).toUpperCase()}${shortName.slice(1)}`
+             return (
+               <button
+                 key={mode.num}
+                 role="tab"
+                 aria-selected={activeMode === idx}
+                 type="button"
+                 className={`mobile-tab ${activeMode === idx ? 'active' : ''}`}
+                 onClick={() => setActiveMode(idx)}
+               >
+                 {label}
+               </button>
+             )
+           })}
+         </div>
          
          <div className="mobile-bag-container">
             <AnimatePresence mode="wait">
@@ -313,21 +332,6 @@ function MobileConfigurationSystem({ modes, activeMode, setActiveMode, shouldRed
                 }}
               />
             </AnimatePresence>
-         </div>
-
-         <div className="mobile-tabs" role="tablist">
-           {modes.map((mode, idx) => (
-             <button
-               key={mode.num}
-               role="tab"
-               aria-selected={activeMode === idx}
-               type="button"
-               className={`mobile-tab ${activeMode === idx ? 'active' : ''}`}
-               onClick={() => setActiveMode(idx)}
-             >
-               {mode.title.split(' ')[0]}
-             </button>
-           ))}
          </div>
 
          <div className="mobile-active-content">

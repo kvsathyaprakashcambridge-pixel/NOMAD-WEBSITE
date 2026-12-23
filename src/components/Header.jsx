@@ -55,10 +55,16 @@ export default function Header() {
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
 
+  // Lock background page scroll while full-screen mobile menu or Manifest drawer is open
   useEffect(() => {
     document.body.classList.toggle('menu-open', menuOpen)
-    return () => document.body.classList.remove('menu-open')
-  }, [menuOpen])
+    const shouldLock = menuOpen || state.panelOpen
+    document.body.style.overflow = shouldLock ? 'hidden' : ''
+    return () => {
+      document.body.classList.remove('menu-open')
+      document.body.style.overflow = ''
+    }
+  }, [menuOpen, state.panelOpen])
 
   useEffect(() => {
     setMenuOpen(false)
@@ -253,7 +259,7 @@ export default function Header() {
                 <input
                   type="search"
                   aria-label="Search NOMAD"
-                  placeholder="Search product, features, story…"
+                  placeholder="Search bags, features, story…"
                   value={searchQuery}
                   style={{
                     minWidth: 0, flex: 1, padding: '9px 11px',
@@ -286,11 +292,10 @@ export default function Header() {
 
         <button
           type="button"
-          className="nav-toggle"
+          className={`nav-action nav-toggle${menuOpen ? ' is-open' : ''}`}
           aria-label={menuOpen ? 'Close menu' : 'Open menu'}
           aria-expanded={menuOpen}
           onClick={handleToggleMenu}
-          style={{ display: 'none' }}
         >
           <span />
         </button>

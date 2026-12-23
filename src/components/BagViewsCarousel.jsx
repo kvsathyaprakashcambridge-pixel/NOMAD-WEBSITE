@@ -348,6 +348,39 @@ export const BagViewsCarousel = ({
             order: 1;
           }
         }
+        @media (max-width: 767px) {
+          .testimonial-container {
+            padding: 0;
+          }
+          .testimonial-grid {
+            grid-template-columns: 1fr;
+            gap: 1.75rem;
+          }
+          .testimonial-grid.reverse-layout .image-container {
+            order: 0;
+          }
+          .testimonial-grid.reverse-layout .testimonial-content {
+            order: 0;
+          }
+          .image-container {
+            height: 290px;
+            overflow: hidden;
+            border-radius: 1.25rem;
+          }
+          .arrow-buttons {
+            padding-top: 1.25rem;
+            gap: 0.75rem;
+          }
+          .arrow-button {
+            min-width: 44px;
+            min-height: 44px;
+          }
+          .features-manifest-cta {
+            width: 100%;
+            margin-left: 0 !important;
+            min-height: 48px;
+          }
+        }
       `}</style>
     </div>
   );
