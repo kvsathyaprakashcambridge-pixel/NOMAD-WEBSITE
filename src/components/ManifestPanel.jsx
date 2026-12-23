@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useCart } from '../context/CartContext'
@@ -7,11 +7,9 @@ import ProductPrice from './ProductPrice'
 const EASE = [0.22, 1, 0.36, 1]
 
 export default function ManifestPanel() {
-  const { state, dispatch, totalItems, totalPrice } = useCart()
-  const { items, panelOpen, sealedStatus } = state
+  const { state, dispatch, totalPrice } = useCart()
+  const { items, panelOpen } = state
   const navigate = useNavigate()
-  const [toastMessage, setToastMessage] = useState('')
-  const toastTimerRef = useRef(null)
 
   // Format timestamp using real local time when added
   const formatTime = (ts) => {
@@ -20,49 +18,13 @@ export default function ManifestPanel() {
     return validDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
   }
 
-  useEffect(() => {
-    return () => {
-      if (toastTimerRef.current) clearTimeout(toastTimerRef.current)
-    }
-  }, [])
-
-  const sealManifest = () => {
+  const proceedToCheckout = () => {
     if (items.length === 0) return
-
-    const formattedTotal = `₹${totalPrice.toLocaleString('en-IN')}`
-    const summaryLines = items.map((item) => {
-      const unitPrice = typeof item.price === 'number'
-        ? item.price
-        : parseInt(String(item.price).replace(/[^0-9]/g, ''), 10) || 0
-      const lineTotal = unitPrice * item.quantity
-      return `- ${item.name} (${item.variant}) × ${item.quantity} — ₹${lineTotal.toLocaleString('en-IN')}`
-    })
-
-    const summary = [
-      'Manifest Loadout Summary:',
-      ...summaryLines,
-      `Total (${totalItems} ${totalItems === 1 ? 'item' : 'items'}): ${formattedTotal}`,
-    ].join('\n')
-
-    if (toastTimerRef.current) clearTimeout(toastTimerRef.current)
-    setToastMessage('Manifest sealed — loadout summary pre-filled in your enquiry.')
-    toastTimerRef.current = setTimeout(() => {
-      setToastMessage('')
-    }, 3500)
-
-    navigate('/contact?type=Purchase%20enquiry', {
-      state: {
-        manifestSummary: summary,
-        manifestQuantity: Math.min(999, Math.max(1, totalItems)),
-        enquiryType: 'Purchase enquiry',
-      },
-    })
-
-    // Clear the cart only after handoff to /contact
-    dispatch({ type: 'SEAL_FINISH' })
+    dispatch({ type: 'TOGGLE_PANEL', payload: false })
+    navigate('/checkout')
   }
 
-  // Trap focus / close on escape (basic a11y)
+  // Close on Escape
   useEffect(() => {
     if (!panelOpen) return
     const handleKeyDown = (e) => {
@@ -83,9 +45,8 @@ export default function ManifestPanel() {
   }, [panelOpen])
 
   return (
-    <>
-      <AnimatePresence>
-        {panelOpen && (
+    <AnimatePresence>
+      {panelOpen && (
         <>
           <motion.div
             className="manifest-overlay"
@@ -144,22 +105,7 @@ export default function ManifestPanel() {
 
             {/* Body */}
             <div className="manifest-body" style={{ flexGrow: 1, overflowY: 'auto', padding: '0 32px' }}>
-              {sealedStatus ? (
-                <div style={{ display: 'flex', height: '100%', alignItems: 'center', justifyContent: 'center' }}>
-                  <motion.div 
-                    initial={{ opacity: 0, scale: 0.9 }} 
-                    animate={{ opacity: 1, scale: 1 }} 
-                    style={{ textAlign: 'center' }}
-                  >
-                    <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#E26D3F" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ marginBottom: '16px' }}>
-                      <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
-                      <polyline points="22 4 12 14.01 9 11.01"></polyline>
-                    </svg>
-                    <h3 style={{ fontFamily: 'Syne, sans-serif', fontSize: '24px', margin: '0 0 8px' }}>Manifest sealed.</h3>
-                    <p style={{ color: 'rgba(255,255,255,0.6)' }}>Your loadout has been logged.</p>
-                  </motion.div>
-                </div>
-              ) : items.length === 0 ? (
+              {items.length === 0 ? (
                 <div style={{ display: 'flex', flexDirection: 'column', height: '100%', alignItems: 'center', justifyContent: 'center', gap: '20px', color: 'rgba(255,255,255,0.4)', fontFamily: 'Manrope, sans-serif' }}>
                   <span>Nothing logged yet</span>
                   <button
@@ -262,94 +208,63 @@ export default function ManifestPanel() {
             </div>
 
             {/* Footer */}
-            {items.length > 0 && !sealedStatus && (
-              <motion.footer 
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                style={{ 
-                  flexShrink: 0, 
-                  padding: '24px 32px calc(24px + max(12px, env(safe-area-inset-bottom)))', 
-                  borderTop: '2px solid rgba(255,255,255,0.2)',
-                  background: '#111312',
-                  // Ensure we clear the mobile nav on small screens
-                  paddingBottom: 'calc(max(24px, 90px + env(safe-area-inset-bottom)))'
+            <footer 
+              style={{ 
+                flexShrink: 0, 
+                padding: '24px 32px calc(24px + max(12px, env(safe-area-inset-bottom)))', 
+                borderTop: '2px solid rgba(255,255,255,0.2)',
+                background: '#111312',
+                paddingBottom: 'calc(max(24px, 90px + env(safe-area-inset-bottom)))'
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '24px', fontSize: '18px', fontWeight: 600, fontFamily: 'Syne, sans-serif' }}>
+                <span>Total</span>
+                <span><ProductPrice priceString={totalPrice} /></span>
+              </div>
+              
+              <button 
+                type="button"
+                disabled={items.length === 0}
+                onClick={proceedToCheckout}
+                style={{
+                  width: '100%',
+                  padding: '16px',
+                  background: items.length === 0 ? 'rgba(255,255,255,0.18)' : '#fff',
+                  color: items.length === 0 ? 'rgba(255,255,255,0.45)' : '#111312',
+                  border: 'none',
+                  borderRadius: '0',
+                  fontFamily: 'Syne, sans-serif',
+                  fontSize: '15px',
+                  fontWeight: 700,
+                  textTransform: 'uppercase',
+                  letterSpacing: '0.05em',
+                  cursor: items.length === 0 ? 'not-allowed' : 'pointer',
+                  marginBottom: '16px',
+                  transition: 'background-color 0.2s, color 0.2s',
+                }}
+                onMouseOver={(e) => {
+                  if (items.length > 0) e.currentTarget.style.backgroundColor = 'var(--paper, #f4f1e9)'
+                }}
+                onMouseOut={(e) => {
+                  if (items.length > 0) e.currentTarget.style.backgroundColor = '#fff'
                 }}
               >
-                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '24px', fontSize: '18px', fontWeight: 600, fontFamily: 'Syne, sans-serif' }}>
-                  <span>Total</span>
-                  <span><ProductPrice priceString={totalPrice} /></span>
-                </div>
-                
-                <button 
-                  type="button"
-                  onClick={sealManifest}
-                  style={{
-                    width: '100%',
-                    padding: '16px',
-                    background: '#fff',
-                    color: '#111312',
-                    border: 'none',
-                    borderRadius: '0',
-                    fontFamily: 'Syne, sans-serif',
-                    fontSize: '15px',
-                    fontWeight: 700,
-                    textTransform: 'uppercase',
-                    letterSpacing: '0.05em',
-                    cursor: 'pointer',
-                    marginBottom: '16px',
-                    transition: 'background-color 0.2s',
-                  }}
-                  onMouseOver={(e) => e.currentTarget.style.backgroundColor = 'var(--paper, #f4f1e9)'}
-                  onMouseOut={(e) => e.currentTarget.style.backgroundColor = '#fff'}
-                >
-                  Seal the Manifest
-                </button>
-                
-                <p style={{ 
-                  fontSize: '11px', 
-                  color: 'rgba(255,255,255,0.4)', 
-                  lineHeight: 1.5, 
-                  textAlign: 'center', 
-                  margin: 0 
-                }}>
-                  NOMAD X1 is a fictional product concept made for an academic demonstration — no real order will be placed.
-                </p>
-              </motion.footer>
-            )}
+                PROCEED TO CHECKOUT
+              </button>
+              
+              <p style={{ 
+                fontSize: '11px', 
+                color: 'rgba(255,255,255,0.4)', 
+                lineHeight: 1.5, 
+                textAlign: 'center', 
+                margin: 0 
+              }}>
+                NOMAD X1 is a fictional product concept made for an academic demonstration — no real order will be placed.
+              </p>
+            </footer>
           </motion.div>
         </>
       )}
     </AnimatePresence>
-
-    <AnimatePresence>
-      {toastMessage && (
-        <motion.div
-          role="status"
-          aria-live="polite"
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: 16 }}
-          transition={{ duration: 0.25, ease: EASE }}
-          style={{
-            position: 'fixed',
-            bottom: '24px',
-            right: '24px',
-            zIndex: 120,
-            background: '#111312',
-            color: '#f4f1e9',
-            border: '1px solid rgba(255,255,255,0.16)',
-            padding: '14px 18px',
-            fontSize: '13px',
-            fontFamily: 'Manrope, sans-serif',
-            boxShadow: '0 12px 32px rgba(0,0,0,0.28)',
-            maxWidth: 'calc(100vw - 48px)',
-          }}
-        >
-          <span style={{ color: '#E26D3F', fontWeight: 700, marginRight: '8px' }}>✓</span>
-          {toastMessage}
-        </motion.div>
-      )}
-    </AnimatePresence>
-    </>
   )
 }

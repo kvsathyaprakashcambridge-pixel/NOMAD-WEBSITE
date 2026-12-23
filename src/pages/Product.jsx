@@ -467,12 +467,12 @@ export default function Product() {
                       +
                     </button>
                     <Link
-                      to="/contact?type=Purchase%20enquiry"
-                      aria-label={`Enquire about ${p.name}`}
+                      to="/contact?topic=Product%20question"
+                      aria-label={`Ask about ${p.name}`}
                       onClick={(e) => e.stopPropagation()}
                       style={{ fontSize: '12px', textDecoration: 'underline', color: 'rgba(17, 19, 18, 0.6)' }}
                     >
-                      Product enquiry
+                      Ask a question
                     </Link>
                   </div>
                 </div>
@@ -567,12 +567,12 @@ export default function Product() {
                           +
                         </button>
                         <Link
-                          to="/contact?type=Product%20question"
-                          aria-label={`Explore ${p.name}`}
+                          to="/contact?topic=Product%20question"
+                          aria-label={`Ask about ${p.name}`}
                           onClick={(e) => e.stopPropagation()}
                           style={{ fontSize: '12px', textDecoration: 'underline', color: 'rgba(17, 19, 18, 0.6)' }}
                         >
-                          Product enquiry
+                          Ask a question
                         </Link>
                       </div>
                     </div>
@@ -796,8 +796,8 @@ export default function Product() {
             <h2>Make NOMAD <span className="x1-normal">X1</span> part of your everyday movement.</h2>
           </div>
           <div className="actions">
-            <Link className="btn" to="/contact?type=Purchase%20enquiry">Submit Purchase Enquiry</Link>
-            <Link className="btn btn-dark" to="/contact?type=Product%20question">Ask a Product Question</Link>
+            <Link className="btn" to="/x1">Configure NOMAD <span className="x1-normal">X1</span></Link>
+            <Link className="btn btn-dark" to="/contact?topic=Product%20question">Ask a Product Question</Link>
           </div>
         </div>
       </section>

@@ -140,12 +140,12 @@ export default function Header() {
   }
 
   const navLinks = [
-    { label: 'Home', to: '/' },
-    { label: 'Product', to: '/product' },
+    { label: 'HOME', to: '/' },
+    { label: 'PRODUCT', to: '/product' },
     { label: 'X1', to: '/x1' },
-    { label: 'Features', to: '/features' },
-    { label: 'Our Story', to: '/story' },
-    { label: 'Contact', to: '/contact' },
+    { label: 'FEATURES', to: '/features' },
+    { label: 'OUR STORY', to: '/story' },
+    { label: 'CONTACT', to: '/contact' },
   ]
 
   return (

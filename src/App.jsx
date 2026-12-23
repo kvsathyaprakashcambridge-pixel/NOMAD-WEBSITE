@@ -20,6 +20,7 @@ const Features = lazy(() => import('./pages/Features'))
 const Story = lazy(() => import('./pages/Story'))
 const Contact = lazy(() => import('./pages/Contact'))
 const X1 = lazy(() => import('./pages/X1'))
+const Checkout = lazy(() => import('./pages/Checkout'))
 const Login = lazy(() => import('./pages/Login'))
 
 // Inner component so it can use useLoader (must be inside LoaderProvider)
@@ -47,6 +48,7 @@ function AppInner() {
           <Route path="/x1"            element={<X1 />} />
           <Route path="/x1/x1"         element={<Navigate to="/x1" replace />} />
           <Route path="/x1/:variantId" element={<X1 />} />
+          <Route path="/checkout"      element={<Checkout />} />
           <Route path="/login"         element={<Login />} />
         </Routes>
       </Suspense>

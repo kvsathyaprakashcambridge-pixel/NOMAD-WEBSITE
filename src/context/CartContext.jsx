@@ -9,6 +9,27 @@ const initialState = {
   lastAddedTimestamp: null
 }
 
+function initCartState(baseState) {
+  try {
+    const saved = localStorage.getItem('nomad-manifest')
+    if (saved) {
+      const parsed = JSON.parse(saved)
+      if (Array.isArray(parsed)) {
+        return {
+          ...baseState,
+          items: parsed.map(item => ({
+            ...item,
+            addedAt: typeof item.addedAt === 'number' ? item.addedAt : Date.now()
+          }))
+        }
+      }
+    }
+  } catch (e) {
+    console.warn('Failed to parse manifest from localStorage')
+  }
+  return baseState
+}
+
 function cartReducer(state, action) {
   switch (action.type) {
     case 'ADD_ITEM': {
@@ -59,8 +80,7 @@ function cartReducer(state, action) {
     }
     case 'TOGGLE_PANEL':
       return { ...state, panelOpen: action.payload ?? !state.panelOpen, sealedStatus: false }
-    case 'SEAL_START':
-      return { ...state, sealedStatus: true }
+    case 'CLEAR_CART':
     case 'SEAL_FINISH':
       return { ...state, items: [], sealedStatus: false, panelOpen: false }
     case 'HYDRATE':
@@ -77,35 +97,26 @@ function cartReducer(state, action) {
 }
 
 export function CartProvider({ children }) {
-  const [state, dispatch] = useReducer(cartReducer, initialState)
-
-  // Hydrate on mount
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem('nomad-manifest')
-      if (saved) {
-        const parsed = JSON.parse(saved)
-        if (Array.isArray(parsed)) {
-          dispatch({ type: 'HYDRATE', payload: parsed })
-        }
-      }
-    } catch (e) {
-      console.warn('Failed to parse manifest from localStorage')
-    }
-  }, [])
+  const [state, dispatch] = useReducer(cartReducer, initialState, initCartState)
 
   // Persist on change
   useEffect(() => {
-    localStorage.setItem('nomad-manifest', JSON.stringify(state.items))
+    try {
+      localStorage.setItem('nomad-manifest', JSON.stringify(state.items))
+      if (state.items.length > 0) {
+        sessionStorage.removeItem('nomad-confirmed-order')
+      }
+    } catch (e) {
+      console.warn('Failed to persist manifest to localStorage')
+    }
   }, [state.items])
 
   // Context value helpers
   const totalItems = state.items.reduce((sum, item) => sum + item.quantity, 0)
   const totalPrice = state.items.reduce((sum, item) => {
-    // Basic parse of price string assuming standard format (e.g. "₹3,999" -> 3999)
     const numericPrice = typeof item.price === 'number' 
       ? item.price 
-      : parseInt(item.price.replace(/[^0-9]/g, ''), 10) || 0
+      : parseInt(String(item.price).replace(/[^0-9]/g, ''), 10) || 0
     return sum + (numericPrice * item.quantity)
   }, 0)
 

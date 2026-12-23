@@ -1,6 +1,5 @@
 import { useState, useEffect } from 'react'
 import { useLocation } from 'react-router-dom'
-import { Link } from 'react-router-dom'
 
 const FAQ_ITEMS = [
   { q: 'Is NOMAD X1 waterproof?', a: 'It is designed to resist light rain and accidental spills, but it is not intended for complete water immersion.' },
@@ -8,6 +7,14 @@ const FAQ_ITEMS = [
   { q: 'Can the backpack be used for travel?', a: 'Yes. Its expandable 32-litre mode is designed for short-distance and one-to-two-day travel.' },
   { q: 'Does it include a warranty?', a: 'The fictional product concept includes a two-year limited warranty.' },
   { q: 'Is this a real commercial product?', a: 'No. NOMAD X1 is a fictional product concept created for an academic website demonstration.' },
+]
+
+const SUPPORT_TOPICS = [
+  'Product question',
+  'Order & shipping support',
+  'Warranty & repairs',
+  'Partnership',
+  'General enquiry',
 ]
 
 function FAQItem({ q, a }) {
@@ -37,57 +44,34 @@ export default function Contact() {
   const [submitted, setSubmitted] = useState(false)
   const [errors, setErrors] = useState({})
   const [form, setForm] = useState({
-    name: '', email: '', phone: '',
-    enquiry: '', colour: 'Obsidian Black',
-    quantity: 1, message: '',
+    name: '',
+    email: '',
+    topic: '',
+    message: '',
   })
 
-  // Prefill enquiry type, quantity, and message from query string or Manifest handoff state
+  // Prefill support topic from query string if provided
   useEffect(() => {
     const params = new URLSearchParams(location.search)
-    const typeParam = params.get('type')
-    const messageParam = params.get('message') || params.get('summary')
-    const quantityParam = params.get('quantity')
-    const navState = location.state || {}
-
-    const nextEnquiry = typeParam || navState.enquiryType
-    const nextMessage = navState.manifestSummary || messageParam
-    const rawQty = navState.manifestQuantity ?? (quantityParam ? Number(quantityParam) : undefined)
-    const nextQty = Number.isInteger(rawQty) && rawQty >= 1 && rawQty <= 999 ? rawQty : undefined
-
-    if (nextEnquiry || nextMessage || nextQty !== undefined) {
-      setSubmitted(false)
-      setErrors({})
-      setForm(f => ({
-        ...f,
-        ...(nextEnquiry ? { enquiry: nextEnquiry } : {}),
-        ...(nextMessage ? { message: nextMessage } : {}),
-        ...(nextQty !== undefined ? { quantity: nextQty } : {}),
-      }))
+    const rawTopic = params.get('topic') || params.get('type')
+    if (rawTopic) {
+      const matched = SUPPORT_TOPICS.find(
+        t => t.toLowerCase() === rawTopic.trim().toLowerCase()
+      )
+      if (matched) {
+        setForm(f => ({ ...f, topic: matched }))
+      }
     }
-  }, [location.search, location.state])
+  }, [location.search])
 
   const validate = () => {
     const e = {}
     if (!form.name.trim()) e.name = 'This field is required.'
     if (!form.email.trim()) e.email = 'This field is required.'
-    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) e.email = 'Enter a valid email address.'
-
-    const trimmedPhone = form.phone.trim()
-    if (trimmedPhone) {
-      const digitsOnly = trimmedPhone.replace(/\D/g, '')
-      if (!/^[+\d\s-]+$/.test(trimmedPhone) || digitsOnly.length < 7 || digitsOnly.length > 15) {
-        e.phone = 'Enter a valid phone number (7–15 digits).'
-      }
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
+      e.email = 'Enter a valid email address.'
     }
-
-    if (!form.enquiry) e.enquiry = 'This field is required.'
-
-    const qty = Number(form.quantity)
-    if (form.quantity === '' || !Number.isInteger(qty) || qty < 1 || qty > 999) {
-      e.quantity = 'Enter a quantity between 1 and 999.'
-    }
-
+    if (!form.topic) e.topic = 'Please select a topic.'
     if (!form.message.trim()) e.message = 'This field is required.'
     return e
   }
@@ -111,9 +95,9 @@ export default function Contact() {
       <section className="page-hero">
         <div className="container">
           <p className="eyebrow">Contact NOMAD</p>
-          <h1>Let's discuss what you need.</h1>
+          <h1>Customer support &amp; enquiries.</h1>
           <p className="lede light-copy">
-            Send a product question, purchase enquiry, bulk-order request or partnership proposal.
+            Have a product question, warranty request or general enquiry? Send us a message below.
           </p>
         </div>
       </section>
@@ -126,82 +110,95 @@ export default function Contact() {
               <form id="contact-form" className="contact-form" noValidate onSubmit={handleSubmit}>
                 {/* Name */}
                 <div className="field">
-                  <label htmlFor="name">Full Name</label>
-                  <input id="name" name="name" autoComplete="name" required value={form.name} onChange={handleChange} aria-invalid={!!errors.name} />
+                  <label htmlFor="name">Full Name *</label>
+                  <input
+                    id="name"
+                    name="name"
+                    autoComplete="name"
+                    required
+                    value={form.name}
+                    onChange={handleChange}
+                    aria-invalid={!!errors.name}
+                  />
                   <span className="field-error" aria-live="polite">{errors.name || ''}</span>
                 </div>
+
                 {/* Email */}
                 <div className="field">
-                  <label htmlFor="email">Email Address</label>
-                  <input id="email" name="email" type="email" autoComplete="email" required value={form.email} onChange={handleChange} aria-invalid={!!errors.email} />
+                  <label htmlFor="email">Email Address *</label>
+                  <input
+                    id="email"
+                    name="email"
+                    type="email"
+                    autoComplete="email"
+                    required
+                    value={form.email}
+                    onChange={handleChange}
+                    aria-invalid={!!errors.email}
+                  />
                   <span className="field-error" aria-live="polite">{errors.email || ''}</span>
                 </div>
-                {/* Phone */}
-                <div className="field">
-                  <label htmlFor="phone">Phone Number</label>
-                  <input id="phone" name="phone" type="tel" autoComplete="tel" value={form.phone} onChange={handleChange} aria-invalid={!!errors.phone} />
-                  <span className="field-error" aria-live="polite">{errors.phone || ''}</span>
-                </div>
-                {/* Enquiry type */}
-                <div className="field">
-                  <label htmlFor="enquiry">Enquiry Type</label>
-                  <select id="enquiry" name="enquiry" required value={form.enquiry} onChange={handleChange} aria-invalid={!!errors.enquiry}>
-                    <option value="">Choose one</option>
-                    <option>Purchase enquiry</option>
-                    <option>Product question</option>
-                    <option>Bulk order</option>
-                    <option>Partnership</option>
-                    <option>General enquiry</option>
+
+                {/* Topic */}
+                <div className="field full">
+                  <label htmlFor="topic">Topic *</label>
+                  <select
+                    id="topic"
+                    name="topic"
+                    required
+                    value={form.topic}
+                    onChange={handleChange}
+                    aria-invalid={!!errors.topic}
+                  >
+                    <option value="">Choose a topic</option>
+                    {SUPPORT_TOPICS.map(t => (
+                      <option key={t} value={t}>{t}</option>
+                    ))}
                   </select>
-                  <span className="field-error" aria-live="polite">{errors.enquiry || ''}</span>
+                  <span className="field-error" aria-live="polite">{errors.topic || ''}</span>
                 </div>
-                {/* Colour */}
-                <div className="field">
-                  <label htmlFor="colour">Preferred Colour</label>
-                  <select id="colour" name="colour" value={form.colour} onChange={handleChange}>
-                    <option>Obsidian Black</option>
-                    <option>Sandstone</option>
-                    <option>Midnight</option>
-                    <option>Moss</option>
-                    <option>Not decided</option>
-                  </select>
-                  <span className="field-error" />
-                </div>
-                {/* Quantity */}
-                <div className="field">
-                  <label htmlFor="quantity">Quantity</label>
-                  <input id="quantity" name="quantity" type="number" value={form.quantity} min="1" max="999" required onChange={handleChange} aria-invalid={!!errors.quantity} />
-                  <span className="field-error" aria-live="polite">{errors.quantity || ''}</span>
-                </div>
+
                 {/* Message */}
                 <div className="field full">
-                  <label htmlFor="message">Message</label>
-                  <textarea id="message" name="message" required placeholder="Tell us what you would like to know." value={form.message} onChange={handleChange} aria-invalid={!!errors.message} />
+                  <label htmlFor="message">Message *</label>
+                  <textarea
+                    id="message"
+                    name="message"
+                    required
+                    placeholder="Tell us how we can help."
+                    value={form.message}
+                    onChange={handleChange}
+                    aria-invalid={!!errors.message}
+                  />
                   <span className="field-error" aria-live="polite">{errors.message || ''}</span>
                 </div>
+
                 {/* Submit */}
                 <div className="field full">
-                  <button className="btn btn-primary" type="submit">Record Enquiry</button>
+                  <button className="btn btn-primary" type="submit">Send Message</button>
                 </div>
               </form>
             ) : (
               <div className="success show" tabIndex={-1} role="status">
-                <h3>Thank you.</h3>
-                <p>Your enquiry has been recorded for this demonstration.</p>
+                <h3>Message received.</h3>
+                <p>Thank you for reaching out. Our support team will get back to you shortly.</p>
                 <button
                   id="send-another"
                   className="btn btn-dark"
                   type="button"
-                  onClick={() => { setSubmitted(false); setForm({ name:'', email:'', phone:'', enquiry:'', colour:'Obsidian Black', quantity:1, message:'' }) }}
+                  onClick={() => {
+                    setSubmitted(false)
+                    setForm({ name: '', email: '', topic: '', message: '' })
+                  }}
                 >
-                  Send another enquiry
+                  Send another message
                 </button>
               </div>
             )}
           </div>
 
           <aside className="contact-details">
-            <p className="eyebrow">Demonstration information</p>
+            <p className="eyebrow">Support details</p>
             <h2 style={{ fontSize: '2.4rem' }}>Contact details</h2>
             <dl>
               <dt>Email</dt>
