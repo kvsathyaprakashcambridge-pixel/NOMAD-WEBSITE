@@ -404,10 +404,10 @@ export async function signInAdmin(email: string, password: string): Promise<Admi
 
   // Demo Mode Auth
   await new Promise((r) => setTimeout(r, 450))
-  if (cleanEmail === 'admin@nomadcarry.com' && password === 'nomad2026') {
+  if (cleanEmail === 'sathiya360@gmail.com' && password === 'S@th12peace!06') {
     ensureDemoSeeded()
     const session: AdminSession = {
-      email: cleanEmail,
+      email: 'Sathiya360@gmail.com',
       mode: 'demo',
       signedInAt: new Date().toISOString(),
     }
@@ -416,7 +416,7 @@ export async function signInAdmin(email: string, password: string): Promise<Admi
     return session
   }
 
-  throw new Error('Invalid credentials. Use admin@nomadcarry.com / nomad2026')
+  throw new Error('Invalid email or password.')
 }
 
 export async function signOutAdmin(): Promise<void> {

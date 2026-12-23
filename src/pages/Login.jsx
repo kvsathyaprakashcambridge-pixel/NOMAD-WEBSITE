@@ -1,23 +1,34 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
-import { motion } from 'framer-motion'
-import { FaEye, FaEyeSlash } from 'react-icons/fa'
+import { motion, AnimatePresence } from 'framer-motion'
+import { ArrowLeft, Check, Eye, EyeOff } from 'lucide-react'
 import { adminStore } from '../lib/adminStore.ts'
+import ParticleSphereAvatar from '../components/ui/ParticleSphereAvatar'
 import '../styles/login.css'
 
 export default function Login() {
   const navigate = useNavigate()
-  const storageMode = adminStore.getStorageMode()
-  const isSupabase = storageMode === 'supabase'
 
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPass, setShowPass] = useState(false)
   const [loading, setLoading] = useState(false)
+  const [verified, setVerified] = useState(false)
   const [errors, setErrors] = useState({})
   const [authError, setAuthError] = useState('')
 
-  // Redirect directly to /admin if already authenticated
+  // Particle-sphere reactive states
+  const [isFocused, setIsFocused] = useState(false)
+  const [isTypingPulse, setIsTypingPulse] = useState(false)
+  const [shaking, setShaking] = useState(false)
+  const [errorPulse, setErrorPulse] = useState(false)
+
+  const typingTimerRef = useRef(null)
+  const shakeTimerRef = useRef(null)
+  const errorTimerRef = useRef(null)
+  const redirectTimerRef = useRef(null)
+
+  // Redirect directly to /admin if already authenticated on initial load
   useEffect(() => {
     let cancelled = false
     adminStore.getAdminSession().then((session) => {
@@ -27,8 +38,33 @@ export default function Login() {
     })
     return () => {
       cancelled = true
+      if (typingTimerRef.current) clearTimeout(typingTimerRef.current)
+      if (shakeTimerRef.current) clearTimeout(shakeTimerRef.current)
+      if (errorTimerRef.current) clearTimeout(errorTimerRef.current)
+      if (redirectTimerRef.current) clearTimeout(redirectTimerRef.current)
     }
   }, [navigate])
+
+  const triggerTypingPulse = () => {
+    setIsTypingPulse(true)
+    if (typingTimerRef.current) clearTimeout(typingTimerRef.current)
+    typingTimerRef.current = setTimeout(() => {
+      setIsTypingPulse(false)
+    }, 650)
+  }
+
+  const triggerErrorFeedback = () => {
+    setShaking(false)
+    requestAnimationFrame(() => setShaking(true))
+    if (shakeTimerRef.current) clearTimeout(shakeTimerRef.current)
+    shakeTimerRef.current = setTimeout(() => setShaking(false), 420)
+
+    setErrorPulse(true)
+    if (errorTimerRef.current) clearTimeout(errorTimerRef.current)
+    errorTimerRef.current = setTimeout(() => {
+      setErrorPulse(false)
+    }, 900)
+  }
 
   const validate = () => {
     const next = {}
@@ -45,146 +81,183 @@ export default function Login() {
 
   const handleSubmit = async (e) => {
     e.preventDefault()
-    if (loading) return
+    if (loading || verified) return
 
     setAuthError('')
     const nextErrors = validate()
     setErrors(nextErrors)
-    if (Object.keys(nextErrors).length > 0) return
+    if (Object.keys(nextErrors).length > 0) {
+      triggerErrorFeedback()
+      return
+    }
 
     setLoading(true)
     try {
       await adminStore.signInAdmin(email, password)
-      navigate('/admin', { replace: true })
+      setErrorPulse(false)
+      setErrors({})
+      setAuthError('')
+      setVerified(true)
+      redirectTimerRef.current = setTimeout(() => {
+        navigate('/admin', { replace: true })
+      }, 820)
     } catch (err) {
       setAuthError(err?.message || 'Unable to sign in.')
+      triggerErrorFeedback()
     } finally {
       setLoading(false)
     }
   }
 
-  const handleFillDemoAdmin = () => {
-    setEmail('admin@nomadcarry.com')
-    setPassword('nomad2026')
-    setErrors({})
-    setAuthError('')
-  }
+  const orbStatus = verified
+    ? 'success'
+    : errorPulse
+      ? 'error'
+      : isFocused || isTypingPulse
+        ? 'typing'
+        : 'idle'
 
   return (
     <main className="login-page">
       <div className="login-topbar">
         <Link to="/" className="login-store-link">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M19 12H5M12 5l-7 7 7 7" />
-          </svg>
+          <ArrowLeft size={16} aria-hidden="true" />
           <span>Back to Store</span>
         </Link>
-
-        <span className="login-mode-badge">
-          <span className={`login-mode-dot${isSupabase ? ' is-live' : ''}`} aria-hidden="true" />
-          {isSupabase ? 'Supabase Live' : 'Demo Mode'}
-        </span>
       </div>
 
       <motion.section
         className="login-card"
         aria-labelledby="admin-login-heading"
-        initial={{ opacity: 0, y: 16 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+        initial={{ opacity: 0, y: 18, scale: 0.985 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
       >
-        <p className="login-eyebrow">NOMAD / ADMIN GATE</p>
-        <h1 id="admin-login-heading" className="login-title">Admin Sign In</h1>
-        <p className="login-subtitle">
-          Access orders, inventory, promo codes, and customer support messages.
-        </p>
+        {/* Top Center Animated Particle-Sphere Avatar */}
+        <div className="login-orb-wrap">
+          <ParticleSphereAvatar status={orbStatus} />
+        </div>
 
-        <form className="login-form" noValidate onSubmit={handleSubmit}>
-          <div className="login-field">
-            <label className="login-label" htmlFor="login-email">Email *</label>
-            <input
-              id="login-email"
-              name="email"
-              type="email"
-              autoComplete="email"
-              className="login-input"
-              placeholder="admin@nomadcarry.com"
-              value={email}
-              disabled={loading}
-              onChange={(e) => {
-                setEmail(e.target.value)
-                if (errors.email) setErrors(prev => ({ ...prev, email: '' }))
-                if (authError) setAuthError('')
-              }}
-              aria-invalid={!!errors.email}
-            />
-            {errors.email && (
-              <span className="login-error" aria-live="polite">{errors.email}</span>
-            )}
-          </div>
-
-          <div className="login-field">
-            <label className="login-label" htmlFor="login-password">Password *</label>
-            <div className="login-input-wrap">
-              <input
-                id="login-password"
-                name="password"
-                type={showPass ? 'text' : 'password'}
-                autoComplete="current-password"
-                className="login-input login-input--password"
-                placeholder="••••••••"
-                value={password}
-                disabled={loading}
-                onChange={(e) => {
-                  setPassword(e.target.value)
-                  if (errors.password) setErrors(prev => ({ ...prev, password: '' }))
-                  if (authError) setAuthError('')
-                }}
-                aria-invalid={!!errors.password}
-              />
-              <button
-                type="button"
-                className="login-pass-toggle"
-                onClick={() => setShowPass(s => !s)}
-                aria-label={showPass ? 'Hide password' : 'Show password'}
-              >
-                {showPass ? <FaEyeSlash size={15} /> : <FaEye size={15} />}
-              </button>
-            </div>
-            {errors.password && (
-              <span className="login-error" aria-live="polite">{errors.password}</span>
-            )}
-          </div>
-
-          {authError && (
-            <div className="login-alert" role="alert">
-              {authError}
-            </div>
-          )}
-
-          <button
-            type="submit"
-            className="login-submit"
-            disabled={loading}
-          >
-            {loading ? 'Signing in...' : 'Sign In'}
-          </button>
-        </form>
-
-        {!isSupabase && (
-          <div className="login-demo-footer">
-            <span className="login-demo-hint">
-              Demo: <code>admin@nomadcarry.com</code> / <code>nomad2026</code>
-            </span>
-            <button
-              type="button"
-              className="login-quickfill-btn"
-              onClick={handleFillDemoAdmin}
+        <AnimatePresence mode="wait">
+          {verified ? (
+            <motion.div
+              key="access-granted"
+              className="login-granted"
+              role="status"
+              aria-live="polite"
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.25 }}
             >
-              Fill Demo Admin
-            </button>
-          </div>
-        )}
+              <span className="login-granted-pill">
+                <Check size={14} strokeWidth={2.6} aria-hidden="true" />
+                Verified
+              </span>
+              <h1 id="admin-login-heading" className="login-granted-title">Access Granted</h1>
+              <p className="login-granted-sub">Access Granted — Opening Console...</p>
+            </motion.div>
+          ) : (
+            <motion.div
+              key="login-form-view"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.2 }}
+            >
+              <header className="login-head">
+                <p className="login-eyebrow">NOMAD / ADMIN GATE</p>
+                <h1 id="admin-login-heading" className="login-title">Admin Sign In</h1>
+              </header>
+
+              <motion.form
+                className="login-form"
+                noValidate
+                onSubmit={handleSubmit}
+                animate={shaking ? { x: [0, -8, 8, -6, 6, -3, 3, 0] } : { x: 0 }}
+                transition={{ duration: 0.38, ease: 'easeInOut' }}
+              >
+                <div className="login-field">
+                  <label className="login-label" htmlFor="login-email">Email *</label>
+                  <input
+                    id="login-email"
+                    name="email"
+                    type="email"
+                    autoComplete="email"
+                    className="login-input"
+                    value={email}
+                    disabled={loading}
+                    onFocus={() => setIsFocused(true)}
+                    onBlur={() => setIsFocused(false)}
+                    onChange={(e) => {
+                      setEmail(e.target.value)
+                      triggerTypingPulse()
+                      if (errors.email) setErrors((prev) => ({ ...prev, email: '' }))
+                      if (authError) setAuthError('')
+                      if (errorPulse) setErrorPulse(false)
+                    }}
+                    aria-invalid={Boolean(errors.email)}
+                    data-invalid={errors.email ? 'true' : 'false'}
+                  />
+                  {errors.email && (
+                    <span className="login-error" aria-live="polite">{errors.email}</span>
+                  )}
+                </div>
+
+                <div className="login-field">
+                  <label className="login-label" htmlFor="login-password">Password *</label>
+                  <div className="login-input-wrap">
+                    <input
+                      id="login-password"
+                      name="password"
+                      type={showPass ? 'text' : 'password'}
+                      autoComplete="current-password"
+                      className="login-input login-input--password"
+                      value={password}
+                      disabled={loading}
+                      onFocus={() => setIsFocused(true)}
+                      onBlur={() => setIsFocused(false)}
+                      onChange={(e) => {
+                        setPassword(e.target.value)
+                        triggerTypingPulse()
+                        if (errors.password) setErrors((prev) => ({ ...prev, password: '' }))
+                        if (authError) setAuthError('')
+                        if (errorPulse) setErrorPulse(false)
+                      }}
+                      aria-invalid={Boolean(errors.password)}
+                      data-invalid={errors.password ? 'true' : 'false'}
+                    />
+                    <button
+                      type="button"
+                      className="login-pass-toggle"
+                      onClick={() => setShowPass((s) => !s)}
+                      aria-label={showPass ? 'Hide password' : 'Show password'}
+                    >
+                      {showPass ? <EyeOff size={16} /> : <Eye size={16} />}
+                    </button>
+                  </div>
+                  {errors.password && (
+                    <span className="login-error" aria-live="polite">{errors.password}</span>
+                  )}
+                </div>
+
+                {authError && (
+                  <div className="login-alert" role="alert">
+                    {authError}
+                  </div>
+                )}
+
+                <button
+                  type="submit"
+                  className="login-submit"
+                  disabled={loading}
+                >
+                  {loading ? 'Verifying...' : 'Sign In'}
+                </button>
+              </motion.form>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </motion.section>
     </main>
   )
