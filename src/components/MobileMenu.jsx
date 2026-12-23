@@ -11,6 +11,10 @@ const mobileItems = [
     paths: ['M6 2l3 4h6l3-4', 'M3 7h18l-1 14H4z', 'M8 11h8'],
   },
   {
+    label: 'X1', to: '/x1',
+    paths: ['M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z'],
+  },
+  {
     label: 'Features', to: '/features',
     paths: ['M12 2a10 10 0 1 0 10 10H12z', 'M12 2v10h10'],
   },
@@ -22,29 +26,33 @@ const mobileItems = [
     label: 'Contact', to: '/contact',
     paths: ['M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z', 'M22 6l-10 7L2 6'],
   },
-  {
-    label: 'X1', to: '/x1',
-    paths: ['M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z'],
-  },
 ]
+
+function isNavActive(pathname, to) {
+  if (to === '/x1') return pathname === '/x1' || pathname.startsWith('/x1/')
+  return pathname === to
+}
 
 export default function MobileMenu() {
   const location = useLocation()
   return (
     <nav className="mobile-menu" aria-label="Mobile navigation">
-      {mobileItems.map(({ label, to, paths }) => (
-        <TransitionLink
-          key={to}
-          to={to}
-          className={`mobile-menu__item${location.pathname === to ? ' active' : ''}`}
-          aria-current={location.pathname === to ? 'page' : undefined}
-        >
-          <svg className="mobile-menu__icon" viewBox="0 0 24 24" aria-hidden="true">
-            {paths.map((d, i) => <path key={i} d={d} />)}
-          </svg>
-          <span>{label}</span>
-        </TransitionLink>
-      ))}
+      {mobileItems.map(({ label, to, paths }) => {
+        const active = isNavActive(location.pathname, to)
+        return (
+          <TransitionLink
+            key={to}
+            to={to}
+            className={`mobile-menu__item${active ? ' active' : ''}`}
+            aria-current={active ? 'page' : undefined}
+          >
+            <svg className="mobile-menu__icon" viewBox="0 0 24 24" aria-hidden="true">
+              {paths.map((d, i) => <path key={i} d={d} />)}
+            </svg>
+            <span>{label}</span>
+          </TransitionLink>
+        )
+      })}
     </nav>
   )
 }

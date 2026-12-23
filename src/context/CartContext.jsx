@@ -38,7 +38,7 @@ function cartReducer(state, action) {
     case 'INCREMENT': {
       const newItems = state.items.map(item => 
         item.id === action.payload.id && item.variant === action.payload.variant
-          ? { ...item, quantity: item.quantity + 1 }
+          ? { ...item, quantity: item.quantity + 1, addedAt: item.addedAt || Date.now() }
           : item
       )
       return { ...state, items: newItems, lastAddedTimestamp: Date.now(), lastAddedItem: action.payload }
@@ -64,7 +64,13 @@ function cartReducer(state, action) {
     case 'SEAL_FINISH':
       return { ...state, items: [], sealedStatus: false, panelOpen: false }
     case 'HYDRATE':
-      return { ...state, items: action.payload }
+      return {
+        ...state,
+        items: action.payload.map(item => ({
+          ...item,
+          addedAt: typeof item.addedAt === 'number' ? item.addedAt : Date.now()
+        }))
+      }
     default:
       return state
   }

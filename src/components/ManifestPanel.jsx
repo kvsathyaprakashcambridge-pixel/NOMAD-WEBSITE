@@ -1,4 +1,5 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useCart } from '../context/CartContext'
 import ProductPrice from './ProductPrice'
@@ -8,18 +9,57 @@ const EASE = [0.22, 1, 0.36, 1]
 export default function ManifestPanel() {
   const { state, dispatch, totalItems, totalPrice } = useCart()
   const { items, panelOpen, sealedStatus } = state
+  const navigate = useNavigate()
+  const [toastMessage, setToastMessage] = useState('')
+  const toastTimerRef = useRef(null)
 
-  // Format timestamp (e.g. 7:12 AM)
+  // Format timestamp using real local time when added
   const formatTime = (ts) => {
-    return new Date(ts).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
+    const date = ts ? new Date(ts) : new Date()
+    const validDate = Number.isNaN(date.getTime()) ? new Date() : date
+    return validDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
   }
 
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current)
+    }
+  }, [])
+
   const sealManifest = () => {
-    dispatch({ type: 'SEAL_START' })
-    // Delay clearing the cart to show confirmation message briefly
-    setTimeout(() => {
-      dispatch({ type: 'SEAL_FINISH' })
-    }, 2000)
+    if (items.length === 0) return
+
+    const formattedTotal = `₹${totalPrice.toLocaleString('en-IN')}`
+    const summaryLines = items.map((item) => {
+      const unitPrice = typeof item.price === 'number'
+        ? item.price
+        : parseInt(String(item.price).replace(/[^0-9]/g, ''), 10) || 0
+      const lineTotal = unitPrice * item.quantity
+      return `- ${item.name} (${item.variant}) × ${item.quantity} — ₹${lineTotal.toLocaleString('en-IN')}`
+    })
+
+    const summary = [
+      'Manifest Loadout Summary:',
+      ...summaryLines,
+      `Total (${totalItems} ${totalItems === 1 ? 'item' : 'items'}): ${formattedTotal}`,
+    ].join('\n')
+
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current)
+    setToastMessage('Manifest sealed — loadout summary pre-filled in your enquiry.')
+    toastTimerRef.current = setTimeout(() => {
+      setToastMessage('')
+    }, 3500)
+
+    navigate('/contact?type=Purchase%20enquiry', {
+      state: {
+        manifestSummary: summary,
+        manifestQuantity: Math.min(999, Math.max(1, totalItems)),
+        enquiryType: 'Purchase enquiry',
+      },
+    })
+
+    // Clear the cart only after handoff to /contact
+    dispatch({ type: 'SEAL_FINISH' })
   }
 
   // Trap focus / close on escape (basic a11y)
@@ -43,8 +83,9 @@ export default function ManifestPanel() {
   }, [panelOpen])
 
   return (
-    <AnimatePresence>
-      {panelOpen && (
+    <>
+      <AnimatePresence>
+        {panelOpen && (
         <>
           <motion.div
             className="manifest-overlay"
@@ -89,6 +130,7 @@ export default function ManifestPanel() {
                 <h2 style={{ fontFamily: 'Syne, sans-serif', fontSize: '28px', margin: 0 }}>The Manifest</h2>
               </div>
               <button 
+                type="button"
                 onClick={() => dispatch({ type: 'TOGGLE_PANEL', payload: false })}
                 style={{ background: 'none', border: 'none', color: '#fff', cursor: 'pointer', padding: '8px', margin: '-8px' }}
                 aria-label="Close Manifest"
@@ -118,8 +160,29 @@ export default function ManifestPanel() {
                   </motion.div>
                 </div>
               ) : items.length === 0 ? (
-                <div style={{ display: 'flex', height: '100%', alignItems: 'center', justifyContent: 'center', color: 'rgba(255,255,255,0.4)', fontFamily: 'Manrope, sans-serif' }}>
-                  Nothing logged yet
+                <div style={{ display: 'flex', flexDirection: 'column', height: '100%', alignItems: 'center', justifyContent: 'center', gap: '20px', color: 'rgba(255,255,255,0.4)', fontFamily: 'Manrope, sans-serif' }}>
+                  <span>Nothing logged yet</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      dispatch({ type: 'TOGGLE_PANEL', payload: false })
+                      navigate('/product')
+                    }}
+                    style={{
+                      padding: '12px 24px',
+                      background: '#fff',
+                      color: '#111312',
+                      border: 'none',
+                      fontFamily: 'Syne, sans-serif',
+                      fontSize: '13px',
+                      fontWeight: 700,
+                      textTransform: 'uppercase',
+                      letterSpacing: '0.06em',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    Explore Lineup
+                  </button>
                 </div>
               ) : (
                 <div style={{ display: 'flex', flexDirection: 'column' }}>
@@ -167,12 +230,14 @@ export default function ManifestPanel() {
                             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginTop: '16px' }}>
                               <div style={{ display: 'flex', alignItems: 'center', border: '1px solid rgba(255,255,255,0.2)', borderRadius: '4px' }}>
                                 <button 
+                                  type="button"
                                   onClick={() => dispatch({ type: 'DECREMENT', payload: item })}
                                   style={{ background: 'none', border: 'none', color: '#fff', padding: '4px 12px', cursor: 'pointer' }}
                                   aria-label="Decrease quantity"
                                 >−</button>
                                 <span style={{ fontSize: '13px', width: '20px', textAlign: 'center', fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' }}>{item.quantity}</span>
                                 <button 
+                                  type="button"
                                   onClick={() => dispatch({ type: 'INCREMENT', payload: item })}
                                   style={{ background: 'none', border: 'none', color: '#fff', padding: '4px 12px', cursor: 'pointer' }}
                                   aria-label="Increase quantity"
@@ -180,6 +245,7 @@ export default function ManifestPanel() {
                               </div>
                               
                               <button 
+                                type="button"
                                 onClick={() => dispatch({ type: 'REMOVE_ITEM', payload: item })}
                                 style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.4)', textDecoration: 'underline', fontSize: '12px', cursor: 'pointer', padding: 0 }}
                               >
@@ -215,6 +281,7 @@ export default function ManifestPanel() {
                 </div>
                 
                 <button 
+                  type="button"
                   onClick={sealManifest}
                   style={{
                     width: '100%',
@@ -253,5 +320,36 @@ export default function ManifestPanel() {
         </>
       )}
     </AnimatePresence>
+
+    <AnimatePresence>
+      {toastMessage && (
+        <motion.div
+          role="status"
+          aria-live="polite"
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: 16 }}
+          transition={{ duration: 0.25, ease: EASE }}
+          style={{
+            position: 'fixed',
+            bottom: '24px',
+            right: '24px',
+            zIndex: 120,
+            background: '#111312',
+            color: '#f4f1e9',
+            border: '1px solid rgba(255,255,255,0.16)',
+            padding: '14px 18px',
+            fontSize: '13px',
+            fontFamily: 'Manrope, sans-serif',
+            boxShadow: '0 12px 32px rgba(0,0,0,0.28)',
+            maxWidth: 'calc(100vw - 48px)',
+          }}
+        >
+          <span style={{ color: '#E26D3F', fontWeight: 700, marginRight: '8px' }}>✓</span>
+          {toastMessage}
+        </motion.div>
+      )}
+    </AnimatePresence>
+    </>
   )
 }

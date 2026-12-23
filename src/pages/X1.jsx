@@ -78,6 +78,7 @@ export default function X1() {
             {gallery.length > 1 && (
               <div className="x1-gallery-controls">
                 <button 
+                  type="button"
                   className="x1-gallery-btn" 
                   onClick={handlePrev}
                   aria-label="Previous image"
@@ -85,6 +86,7 @@ export default function X1() {
                   <LuChevronLeft size={24} />
                 </button>
                 <button 
+                  type="button"
                   className="x1-gallery-btn" 
                   onClick={handleNext}
                   aria-label="Next image"
@@ -100,6 +102,7 @@ export default function X1() {
               {gallery.map((img, idx) => (
                 <button 
                   key={idx}
+                  type="button"
                   className={`x1-thumbnail-btn ${idx === activeImageIndex ? 'active' : ''}`}
                   onClick={() => setActiveImageIndex(idx)}
                   role="tab"
@@ -133,6 +136,7 @@ export default function X1() {
           <div className="x1-tabs">
             <div className="x1-tab-list" role="tablist">
               <button 
+                type="button"
                 className={`x1-tab-btn ${activeTab === 'description' ? 'active' : ''}`}
                 onClick={() => setActiveTab('description')}
                 role="tab"
@@ -141,6 +145,7 @@ export default function X1() {
                 Description
               </button>
               <button 
+                type="button"
                 className={`x1-tab-btn ${activeTab === 'specs' ? 'active' : ''}`}
                 onClick={() => setActiveTab('specs')}
                 role="tab"
@@ -149,6 +154,7 @@ export default function X1() {
                 Specs
               </button>
               <button 
+                type="button"
                 className={`x1-tab-btn ${activeTab === 'who' ? 'active' : ''}`}
                 onClick={() => setActiveTab('who')}
                 role="tab"
@@ -181,6 +187,7 @@ export default function X1() {
           <div className="x1-actions-wrapper">
             <div className="x1-qty-selector">
               <button 
+                type="button"
                 className="x1-qty-btn" 
                 onClick={() => setQuantity(Math.max(1, quantity - 1))}
                 aria-label="Decrease quantity"
@@ -191,6 +198,7 @@ export default function X1() {
                 {quantity}
               </div>
               <button 
+                type="button"
                 className="x1-qty-btn" 
                 onClick={() => setQuantity(quantity + 1)}
                 aria-label="Increase quantity"
@@ -200,6 +208,7 @@ export default function X1() {
             </div>
             
             <button 
+              type="button"
               className="x1-add-btn" 
               onClick={handleAddToCart}
             >

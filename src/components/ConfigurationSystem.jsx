@@ -81,6 +81,16 @@ export default function ConfigurationSystem() {
   const shouldReduceMotion = useReducedMotion();
   const [activeMode, setActiveMode] = useState(0);
 
+  // Preload all three mode images so switching (click or scroll) renders 03 ESCAPE MODE immediately
+  useEffect(() => {
+    MODES.forEach((mode) => {
+      if (mode.image) {
+        const img = new Image();
+        img.src = mode.image;
+      }
+    });
+  }, []);
+
   if (isMobile) {
     return <MobileConfigurationSystem modes={MODES} activeMode={activeMode} setActiveMode={setActiveMode} shouldReduceMotion={shouldReduceMotion} />;
   }
@@ -148,10 +158,26 @@ function DesktopConfigurationSystem({ modes, activeMode, setActiveMode, isTablet
                   {modes.map((mode, idx) => {
                     const isActive = idx === activeMode;
                     return (
-                      <div key={mode.num} className={`config-mode-header ${isActive ? 'active' : 'inactive'}`}>
+                      <button
+                        key={mode.num}
+                        type="button"
+                        onClick={() => setActiveMode(idx)}
+                        aria-pressed={isActive}
+                        className={`config-mode-header ${isActive ? 'active' : 'inactive'}`}
+                        style={{
+                          background: 'none',
+                          border: 'none',
+                          padding: 0,
+                          cursor: 'pointer',
+                          textAlign: 'left',
+                          width: '100%',
+                          font: 'inherit',
+                          color: 'inherit',
+                        }}
+                      >
                         <span className="config-mode-num">{mode.num}</span>
                         <h3>{mode.title}</h3>
-                      </div>
+                      </button>
                     );
                   })}
                 </div>
@@ -227,11 +253,13 @@ function BagVisual({ activeMode, shouldReduceMotion, isTablet, labels, image, al
          animate={{ scale, y }}
          transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1] }}
        >
-         <AnimatePresence mode="wait">
+         <AnimatePresence mode="wait" initial={false}>
            <motion.img 
              key={activeMode}
              src={image} 
              alt={alt} 
+             loading="eager"
+             decoding="async"
              className="config-bag-image"
              initial={{ opacity: 0, scale: shouldReduceMotion ? 1 : 0.985 }}
              animate={{ 

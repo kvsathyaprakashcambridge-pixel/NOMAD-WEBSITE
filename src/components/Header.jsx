@@ -1,18 +1,39 @@
 import { useState, useEffect, useRef } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { motion, AnimatePresence } from 'framer-motion'
+import { motion } from 'framer-motion'
 import { useCart } from '../context/CartContext'
 import TransitionLink from './ui/TransitionLink'
+
+const SEARCH_CATALOG = [
+  { names: ['x1 armor', 'armor'], path: '/x1/armor' },
+  { names: ['x1 facet', 'facet'], path: '/x1/facet' },
+  { names: ['x1 layer', 'layer'], path: '/x1/layer' },
+  { names: ['x1 module', 'module'], path: '/x1/module' },
+  { names: ['x1 roll', 'roll'], path: '/x1/roll' },
+  { names: ['nomad x1', 'x1', 'original'], path: '/x1' },
+  { names: ['nomad arc', 'arc', 'city'], path: '/product?q=arc' },
+  { names: ['nomad vector', 'vector', 'tech'], path: '/product?q=vector' },
+  { names: ['nomad ridge', 'ridge', 'trail'], path: '/product?q=ridge' },
+  { names: ['our story', 'story', 'founder', 'origin'], path: '/story' },
+  { names: ['features', 'feature', 'specs'], path: '/features' },
+  { names: ['contact', 'faq', 'enquiry', 'support'], path: '/contact' },
+  { names: ['product', 'products', 'bags', 'bag', 'backpack', 'backpacks', 'lineup'], path: '/product' },
+]
+
+function isNavActive(pathname, to) {
+  if (to === '/x1') return pathname === '/x1' || pathname.startsWith('/x1/')
+  return pathname === to
+}
 
 export default function Header() {
   const [scrolled, setScrolled] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
+  const [searchQuery, setSearchQuery] = useState('')
   const [searchError, setSearchError] = useState('')
   const searchRef = useRef(null)
   const location = useLocation()
   const navigate = useNavigate()
-  const isHome = location.pathname === '/'
   
   const { state, dispatch, totalItems } = useCart()
 
@@ -40,18 +61,83 @@ export default function Header() {
   useEffect(() => {
     setMenuOpen(false)
     setSearchOpen(false)
+    setSearchError('')
   }, [location])
+
+  // Mutual exclusion: opening Manifest closes Search popover and Mobile Menu
+  useEffect(() => {
+    if (state.panelOpen) {
+      setSearchOpen(false)
+      setMenuOpen(false)
+    }
+  }, [state.panelOpen])
 
   useEffect(() => {
     const handler = (e) => {
       if (e.key === 'Escape') {
         setMenuOpen(false)
         setSearchOpen(false)
+        setSearchError('')
+        if (state.panelOpen) {
+          dispatch({ type: 'TOGGLE_PANEL', payload: false })
+        }
       }
     }
     document.addEventListener('keydown', handler)
     return () => document.removeEventListener('keydown', handler)
-  }, [])
+  }, [state.panelOpen, dispatch])
+
+  const handleToggleManifest = () => {
+    const nextOpen = !state.panelOpen
+    if (nextOpen) {
+      setSearchOpen(false)
+      setMenuOpen(false)
+    }
+    dispatch({ type: 'TOGGLE_PANEL', payload: nextOpen })
+  }
+
+  const handleToggleSearch = () => {
+    setSearchOpen((prev) => {
+      const next = !prev
+      if (next) {
+        setMenuOpen(false)
+        setSearchError('')
+        if (state.panelOpen) dispatch({ type: 'TOGGLE_PANEL', payload: false })
+      }
+      return next
+    })
+  }
+
+  const handleToggleMenu = () => {
+    setMenuOpen((prev) => {
+      const next = !prev
+      if (next) {
+        setSearchOpen(false)
+        if (state.panelOpen) dispatch({ type: 'TOGGLE_PANEL', payload: false })
+      }
+      return next
+    })
+  }
+
+  const handleSearch = (e) => {
+    e.preventDefault()
+    const q = searchQuery.trim().toLowerCase()
+    if (!q) return
+
+    const match =
+      SEARCH_CATALOG.find(item => item.names.some(n => n === q)) ||
+      SEARCH_CATALOG.find(item => item.names.some(n => q.includes(n))) ||
+      SEARCH_CATALOG.find(item => item.names.some(n => n.includes(q)))
+
+    if (match) {
+      setSearchError('')
+      setSearchOpen(false)
+      setSearchQuery('')
+      navigate(match.path)
+    } else {
+      setSearchError('No products found matching your search.')
+    }
+  }
 
   const navLinks = [
     { label: 'Home', to: '/' },
@@ -74,7 +160,7 @@ export default function Header() {
             <TransitionLink
               key={to}
               to={to}
-              className={location.pathname === to ? 'active' : ''}
+              className={isNavActive(location.pathname, to) ? 'active' : ''}
             >
               {label}
             </TransitionLink>
@@ -84,9 +170,10 @@ export default function Header() {
         <div className="nav-actions">
           <button
             id="manifest-nav-icon"
+            type="button"
             className="nav-action"
             aria-label="Toggle Manifest"
-            onClick={() => dispatch({ type: 'TOGGLE_PANEL' })}
+            onClick={handleToggleManifest}
             style={{ position: 'relative' }}
           >
             <svg viewBox="0 0 24 24" aria-hidden="true" style={{ width: '20px', height: '20px' }}>
@@ -119,7 +206,7 @@ export default function Header() {
             type="button"
             aria-label="Search"
             aria-expanded={searchOpen}
-            onClick={() => setSearchOpen(o => !o)}
+            onClick={handleToggleSearch}
           >
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <circle cx="11" cy="11" r="7"/>
@@ -139,33 +226,7 @@ export default function Header() {
               ref={searchRef}
               className="header-search open"
               role="search"
-              onSubmit={(e) => {
-                e.preventDefault()
-                const q = e.target.querySelector('input').value.trim().toLowerCase()
-                if (!q) return
-                
-                const SEARCH_CATALOG = [
-                  { names: ['nomad x1', 'x1', 'original'], path: '/x1/x1' },
-                  { names: ['x1 armor', 'armor'], path: '/x1/armor' },
-                  { names: ['x1 facet', 'facet'], path: '/x1/facet' },
-                  { names: ['x1 layer', 'layer'], path: '/x1/layer' },
-                  { names: ['x1 module', 'module'], path: '/x1/module' },
-                  { names: ['x1 roll', 'roll'], path: '/x1/roll' },
-                  { names: ['nomad arc', 'arc', 'city'], path: '/product' },
-                  { names: ['nomad vector', 'vector', 'tech'], path: '/product' },
-                  { names: ['nomad ridge', 'ridge', 'trail'], path: '/product' }
-                ]
-                
-                const match = SEARCH_CATALOG.find(item => item.names.some(n => n.includes(q) || q.includes(n)))
-                
-                if (match) {
-                  setSearchError('')
-                  setSearchOpen(false)
-                  navigate(match.path)
-                } else {
-                  setSearchError('No products found matching your search.')
-                }
-              }}
+              onSubmit={handleSearch}
               style={{
                 position: 'absolute',
                 zIndex: 5,
@@ -185,12 +246,16 @@ export default function Header() {
                   type="search"
                   aria-label="Search NOMAD"
                   placeholder="Search product, features, story…"
+                  value={searchQuery}
                   style={{
                     minWidth: 0, flex: 1, padding: '9px 11px',
                     border: 0, background: '#f4f2ed', color: '#111312', outline: 0,
                   }}
                   autoFocus
-                  onChange={() => setSearchError('')}
+                  onChange={(e) => {
+                    setSearchQuery(e.target.value)
+                    if (searchError) setSearchError('')
+                  }}
                 />
                 <button
                   type="submit"
@@ -212,10 +277,11 @@ export default function Header() {
         </div>
 
         <button
+          type="button"
           className="nav-toggle"
           aria-label={menuOpen ? 'Close menu' : 'Open menu'}
           aria-expanded={menuOpen}
-          onClick={() => setMenuOpen(o => !o)}
+          onClick={handleToggleMenu}
           style={{ display: 'none' }}
         >
           <span />

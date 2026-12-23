@@ -15,6 +15,7 @@ function FAQItem({ q, a }) {
   return (
     <div className={`faq-item${open ? ' open' : ''}`}>
       <button
+        type="button"
         className="faq-question"
         aria-expanded={open}
         onClick={() => setOpen(o => !o)}
@@ -41,20 +42,52 @@ export default function Contact() {
     quantity: 1, message: '',
   })
 
-  // Prefill enquiry type from query string
+  // Prefill enquiry type, quantity, and message from query string or Manifest handoff state
   useEffect(() => {
     const params = new URLSearchParams(location.search)
-    const type = params.get('type')
-    if (type) setForm(f => ({ ...f, enquiry: type }))
-  }, [location.search])
+    const typeParam = params.get('type')
+    const messageParam = params.get('message') || params.get('summary')
+    const quantityParam = params.get('quantity')
+    const navState = location.state || {}
+
+    const nextEnquiry = typeParam || navState.enquiryType
+    const nextMessage = navState.manifestSummary || messageParam
+    const rawQty = navState.manifestQuantity ?? (quantityParam ? Number(quantityParam) : undefined)
+    const nextQty = Number.isInteger(rawQty) && rawQty >= 1 && rawQty <= 999 ? rawQty : undefined
+
+    if (nextEnquiry || nextMessage || nextQty !== undefined) {
+      setSubmitted(false)
+      setErrors({})
+      setForm(f => ({
+        ...f,
+        ...(nextEnquiry ? { enquiry: nextEnquiry } : {}),
+        ...(nextMessage ? { message: nextMessage } : {}),
+        ...(nextQty !== undefined ? { quantity: nextQty } : {}),
+      }))
+    }
+  }, [location.search, location.state])
 
   const validate = () => {
     const e = {}
     if (!form.name.trim()) e.name = 'This field is required.'
     if (!form.email.trim()) e.email = 'This field is required.'
-    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) e.email = 'Enter a valid email address.'
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) e.email = 'Enter a valid email address.'
+
+    const trimmedPhone = form.phone.trim()
+    if (trimmedPhone) {
+      const digitsOnly = trimmedPhone.replace(/\D/g, '')
+      if (!/^[+\d\s-]+$/.test(trimmedPhone) || digitsOnly.length < 7 || digitsOnly.length > 15) {
+        e.phone = 'Enter a valid phone number (7–15 digits).'
+      }
+    }
+
     if (!form.enquiry) e.enquiry = 'This field is required.'
-    if (!form.quantity || form.quantity < 1) e.quantity = 'Enter a quantity of 1 or more.'
+
+    const qty = Number(form.quantity)
+    if (form.quantity === '' || !Number.isInteger(qty) || qty < 1 || qty > 999) {
+      e.quantity = 'Enter a quantity between 1 and 999.'
+    }
+
     if (!form.message.trim()) e.message = 'This field is required.'
     return e
   }
@@ -106,8 +139,8 @@ export default function Contact() {
                 {/* Phone */}
                 <div className="field">
                   <label htmlFor="phone">Phone Number</label>
-                  <input id="phone" name="phone" type="tel" autoComplete="tel" value={form.phone} onChange={handleChange} />
-                  <span className="field-error" />
+                  <input id="phone" name="phone" type="tel" autoComplete="tel" value={form.phone} onChange={handleChange} aria-invalid={!!errors.phone} />
+                  <span className="field-error" aria-live="polite">{errors.phone || ''}</span>
                 </div>
                 {/* Enquiry type */}
                 <div className="field">

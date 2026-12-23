@@ -22,6 +22,7 @@ export default function BackTop() {
 
   return (
     <button
+      type="button"
       className={`back-top${show ? ' show' : ''}${isOverDark ? ' over-dark' : ''}`}
       aria-label="Back to top"
       onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}

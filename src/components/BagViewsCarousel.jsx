@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState, useMemo, useCallback } from "react";
 import { FaArrowLeft, FaArrowRight } from "react-icons/fa";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 
 
 function calculateGap(width) {
@@ -34,6 +34,8 @@ export const BagViewsCarousel = ({
   const [activeIndex, setActiveIndex] = useState(0);
   const [hoverPrev, setHoverPrev] = useState(false);
   const [hoverNext, setHoverNext] = useState(false);
+  const [isHovered, setIsHovered] = useState(false);
+  const [isPaused, setIsPaused] = useState(false);
   const [containerWidth, setContainerWidth] = useState(1200);
   const [touchStart, setTouchStart] = useState(null);
   const [touchEnd, setTouchEnd] = useState(null);
@@ -42,10 +44,7 @@ export const BagViewsCarousel = ({
   const autoplayIntervalRef = useRef(null);
 
   const viewsLength = useMemo(() => views.length, [views]);
-  const activeView = useMemo(
-    () => views[activeIndex],
-    [activeIndex, views]
-  );
+  const activeView = views[activeIndex] || views[0];
 
   useEffect(() => {
     function handleResize() {
@@ -59,34 +58,39 @@ export const BagViewsCarousel = ({
   }, []);
 
   useEffect(() => {
-    if (autoplay) {
-      autoplayIntervalRef.current = setInterval(() => {
-        setActiveIndex((prev) => (prev + 1) % viewsLength);
-      }, 5000);
+    if (!autoplay || isHovered || isPaused) {
+      if (autoplayIntervalRef.current) clearInterval(autoplayIntervalRef.current);
+      return;
     }
+    autoplayIntervalRef.current = setInterval(() => {
+      setActiveIndex((prev) => (prev + 1) % viewsLength);
+    }, 5000);
     return () => {
       if (autoplayIntervalRef.current) clearInterval(autoplayIntervalRef.current);
     };
-  }, [autoplay, viewsLength]);
-
-  useEffect(() => {
-    const handleKey = (e) => {
-      if (e.key === "ArrowLeft") handlePrev();
-      if (e.key === "ArrowRight") handleNext();
-    };
-    window.addEventListener("keydown", handleKey);
-    return () => window.removeEventListener("keydown", handleKey);
-  }, [activeIndex, viewsLength]);
+  }, [autoplay, isHovered, isPaused, viewsLength]);
 
   const handleNext = useCallback(() => {
+    setIsPaused(true);
     setActiveIndex((prev) => (prev + 1) % viewsLength);
     if (autoplayIntervalRef.current) clearInterval(autoplayIntervalRef.current);
   }, [viewsLength]);
 
   const handlePrev = useCallback(() => {
+    setIsPaused(true);
     setActiveIndex((prev) => (prev - 1 + viewsLength) % viewsLength);
     if (autoplayIntervalRef.current) clearInterval(autoplayIntervalRef.current);
   }, [viewsLength]);
+
+  const handleKeyDown = useCallback((e) => {
+    if (e.key === "ArrowLeft") {
+      e.preventDefault();
+      handlePrev();
+    } else if (e.key === "ArrowRight") {
+      e.preventDefault();
+      handleNext();
+    }
+  }, [handlePrev, handleNext]);
 
   function getImageStyle(index) {
     const gap = calculateGap(containerWidth);
@@ -152,7 +156,16 @@ export const BagViewsCarousel = ({
   };
 
   return (
-    <div className="testimonial-container" onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd}>
+    <div
+      className="testimonial-container"
+      tabIndex={0}
+      onMouseEnter={() => setIsHovered(true)}
+      onMouseLeave={() => setIsHovered(false)}
+      onKeyDown={handleKeyDown}
+      onTouchStart={onTouchStart}
+      onTouchMove={onTouchMove}
+      onTouchEnd={onTouchEnd}
+    >
       <div className={`testimonial-grid ${reverse ? "reverse-layout" : ""}`}>
         <div className="image-container" ref={imageContainerRef}>
           {views.map((view, index) => (
@@ -173,38 +186,26 @@ export const BagViewsCarousel = ({
           ))}
         </div>
         <div className="testimonial-content">
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={activeIndex}
-              variants={quoteVariants}
-              initial="initial"
-              animate="animate"
-              exit="exit"
-              transition={{ duration: 0.3, ease: "easeInOut" }}
-            >
-              <h3 className="name" style={{ color: colorName, fontSize: fontSizeName, fontFamily: "'BBH Bartle', sans-serif" }}>
-                {activeView.name}
-              </h3>
-              <p className="designation" style={{ color: colorDesignation, fontSize: fontSizeDesignation, letterSpacing: '.15em', textTransform: 'uppercase', marginBottom: '1.5rem', fontWeight: 600 }}>
-                {activeView.designation}
-              </p>
-              <motion.p className="quote" style={{ color: colorTestimony, fontSize: fontSizeQuote, lineHeight: 1.62 }}>
-                {activeView.quote.split(" ").map((word, i) => (
-                  <motion.span
-                    key={i}
-                    initial={{ filter: "blur(10px)", opacity: 0, y: 5 }}
-                    animate={{ filter: "blur(0px)", opacity: 1, y: 0 }}
-                    transition={{ duration: 0.22, ease: "easeInOut", delay: 0.025 * i }}
-                    style={{ display: "inline-block" }}
-                  >
-                    {word}&nbsp;
-                  </motion.span>
-                ))}
-              </motion.p>
-            </motion.div>
-          </AnimatePresence>
+          <motion.div
+            key={`${activeView.name}-${activeIndex}`}
+            variants={quoteVariants}
+            initial="initial"
+            animate="animate"
+            transition={{ duration: 0.28, ease: "easeInOut" }}
+          >
+            <h3 className="name" style={{ color: colorName, fontSize: fontSizeName, fontFamily: "'BBH Bartle', sans-serif" }}>
+              {activeView.name}
+            </h3>
+            <p className="designation" style={{ color: colorDesignation, fontSize: fontSizeDesignation, letterSpacing: '.15em', textTransform: 'uppercase', marginBottom: '1.5rem', fontWeight: 600 }}>
+              {activeView.designation}
+            </p>
+            <p className="quote" style={{ color: colorTestimony, fontSize: fontSizeQuote, lineHeight: 1.62 }}>
+              {activeView.quote}
+            </p>
+          </motion.div>
           <div className="arrow-buttons">
             <button
+              type="button"
               className="arrow-button"
               onClick={handlePrev}
               style={{ backgroundColor: hoverPrev ? colorArrowHoverBg : colorArrowBg }}
@@ -215,6 +216,7 @@ export const BagViewsCarousel = ({
               <FaArrowLeft size={18} color={colorArrowFg} />
             </button>
             <button
+              type="button"
               className="arrow-button"
               onClick={handleNext}
               style={{ backgroundColor: hoverNext ? colorArrowHoverBg : colorArrowBg }}
@@ -227,7 +229,7 @@ export const BagViewsCarousel = ({
           </div>
         </div>
       </div>
-      <style jsx>{`
+      <style>{`
         .testimonial-container {
           width: 100%;
           max-width: 1200px;

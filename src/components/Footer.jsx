@@ -20,15 +20,13 @@ export default function Footer() {
           </div>
           <div>
             <h3>Product</h3>
-            <TransitionLink to="/product">NOMAD X1</TransitionLink>
+            <TransitionLink to="/x1">NOMAD X1</TransitionLink>
             <TransitionLink to="/features">Features</TransitionLink>
             <TransitionLink to="/contact?type=Purchase%20enquiry">Enquire</TransitionLink>
           </div>
           <div>
             <h3>Contact</h3>
             <a href="mailto:contact@nomadcarry.com">contact@nomadcarry.com</a>
-            <a href="#">Instagram</a>
-            <a href="#">LinkedIn</a>
           </div>
         </div>
         <div className="footer-note">

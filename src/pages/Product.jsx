@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useLayoutEffect } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { motion, useScroll, useTransform, useMotionValueEvent, AnimatePresence } from 'framer-motion'
 import ProductPrice from '../components/ProductPrice'
 import { useCart } from '../context/CartContext'
@@ -206,6 +206,7 @@ function formatProductName(name) {
 
 export default function Product() {
   const navigate = useNavigate()
+  const location = useLocation()
   const { dispatch } = useCart()
 
   // Horizontal Scroll Gallery State & Refs
@@ -213,6 +214,8 @@ export default function Product() {
   const stickyViewportRef = useRef(null)
   const trackRef = useRef(null)
   const galleryViewportRef = useRef(null)
+  const productCardRefs = useRef({})
+  const [highlightedProduct, setHighlightedProduct] = useState('')
 
   const [scrollRange, setScrollRange] = useState(0)
   const [stickyHeight, setStickyHeight] = useState(0)
@@ -226,6 +229,36 @@ export default function Product() {
   const [galleryVisible, setGalleryVisible] = useState(false)
   const galleryRef = useRef(null)
   const preloadedUrls = useRef(new Set())
+
+  const preloadGalleryUrl = (url) => {
+    if (!url || preloadedUrls.current.has(url)) return
+    preloadedUrls.current.add(url)
+    const img = new Image()
+    img.src = url
+  }
+
+  // Read ?q= query param on load/change and smoothly scroll to + highlight the matched bag
+  useEffect(() => {
+    const params = new URLSearchParams(location.search)
+    const q = params.get('q')?.trim().toLowerCase()
+    if (!q) return
+
+    const targetEl = productCardRefs.current[q]
+    if (!targetEl) return
+
+    setHighlightedProduct(q)
+    const scrollTimer = setTimeout(() => {
+      targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    }, 80)
+    const clearTimer = setTimeout(() => {
+      setHighlightedProduct('')
+    }, 2600)
+
+    return () => {
+      clearTimeout(scrollTimer)
+      clearTimeout(clearTimer)
+    }
+  }, [location.search])
 
   // Measure track for horizontal travel
   const updateMeasurements = () => {
@@ -386,13 +419,21 @@ export default function Product() {
           </header>
 
           <div className="best-sellers-grid" role="list" aria-label="NOMAD best-selling backpacks">
-            {BEST_SELLERS.map(p => (
+            {BEST_SELLERS.map(p => {
+              const productKey = p.name.split(' ')[1].toLowerCase()
+              const isHighlighted = highlightedProduct === productKey
+              return (
               <article 
                 key={p.name} 
+                ref={(el) => { productCardRefs.current[productKey] = el }}
+                id={`product-${productKey}`}
                 className={`best-seller-card ${p.cls} reveal`} 
                 role="listitem"
-                onClick={() => navigate(`/features#nomad-${p.name.split(' ')[1].toLowerCase()}`)}
-                style={{ cursor: 'pointer' }}
+                onClick={() => navigate(`/features#nomad-${productKey}`)}
+                style={{
+                  cursor: 'pointer',
+                  ...(isHighlighted ? { outline: '2px solid #E26D3F', outlineOffset: '6px' } : {})
+                }}
               >
                 <div className="best-seller-visual">
                   <span className="best-seller-index">{p.index}</span>
@@ -408,24 +449,36 @@ export default function Product() {
                   <div className="best-seller-buy" style={{ display: 'flex', flexDirection: 'column', gap: '8px', alignItems: 'center' }}>
                     <strong><ProductPrice priceString={p.price} /></strong>
                     <button 
+                      type="button"
                       aria-label={`Add to Manifest for ${p.name}`}
                       onClick={(e) => {
+                        e.stopPropagation()
                         e.preventDefault()
                         dispatch({ type: 'ADD_ITEM', payload: { id: p.name, name: p.name, variant: p.colour, price: p.price, img: p.img } })
                         const btn = e.currentTarget
                         const nav = document.getElementById('manifest-nav-icon')
-                        if (nav) flyToManifest(btn, nav, () => dispatch({ type: 'TOGGLE_PANEL', payload: true }))
+                        if (nav && nav.getBoundingClientRect().width > 0) {
+                          flyToManifest(btn, nav, () => dispatch({ type: 'TOGGLE_PANEL', payload: true }))
+                        } else {
+                          dispatch({ type: 'TOGGLE_PANEL', payload: true })
+                        }
                       }}
                     >
                       +
                     </button>
-                    <Link to="/contact?type=Purchase%20enquiry" aria-label={`Enquire about ${p.name}`} style={{ fontSize: '12px', textDecoration: 'underline', color: 'rgba(17, 19, 18, 0.6)' }}>
+                    <Link
+                      to="/contact?type=Purchase%20enquiry"
+                      aria-label={`Enquire about ${p.name}`}
+                      onClick={(e) => e.stopPropagation()}
+                      style={{ fontSize: '12px', textDecoration: 'underline', color: 'rgba(17, 19, 18, 0.6)' }}
+                    >
                       Product enquiry
                     </Link>
                   </div>
                 </div>
               </article>
-            ))}
+              )
+            })}
           </div>
         </div>
       </section>
@@ -473,10 +526,14 @@ export default function Product() {
                 {X1_VARIANTS.map((p, i) => (
                   <article 
                     key={p.name} 
+                    ref={(el) => { productCardRefs.current[p.id] = el }}
                     className={`best-seller-card x1-lineup-card ${p.cls} ${i === activeIndex ? 'is-active' : ''} reveal`} 
                     role="listitem"
-                    onClick={() => navigate(`/x1/${p.id}`)}
-                    style={{ cursor: 'pointer' }}
+                    onClick={() => navigate(p.id === 'x1' ? '/x1' : `/x1/${p.id}`)}
+                    style={{
+                      cursor: 'pointer',
+                      ...(highlightedProduct === p.id ? { outline: '2px solid #E26D3F', outlineOffset: '6px' } : {})
+                    }}
                   >
                     <div className="best-seller-visual">
                       <span className="best-seller-index">{p.index}</span>
@@ -492,18 +549,29 @@ export default function Product() {
                       <div className="best-seller-buy" style={{ display: 'flex', flexDirection: 'column', gap: '8px', alignItems: 'center' }}>
                         <strong><ProductPrice priceString={p.price} /></strong>
                         <button 
+                          type="button"
                           aria-label={`Add to Manifest for ${p.name}`}
                           onClick={(e) => {
+                            e.stopPropagation()
                             e.preventDefault()
                             dispatch({ type: 'ADD_ITEM', payload: { id: p.name, name: p.name, variant: p.colour, price: p.price, img: p.img } })
                             const btn = e.currentTarget
                             const nav = document.getElementById('manifest-nav-icon')
-                            if (nav) flyToManifest(btn, nav, () => dispatch({ type: 'TOGGLE_PANEL', payload: true }))
+                            if (nav) {
+                              flyToManifest(btn, nav, () => dispatch({ type: 'TOGGLE_PANEL', payload: true }))
+                            } else {
+                              dispatch({ type: 'TOGGLE_PANEL', payload: true })
+                            }
                           }}
                         >
                           +
                         </button>
-                        <Link to="/contact?type=Product%20question" aria-label={`Explore ${p.name}`} style={{ fontSize: '12px', textDecoration: 'underline', color: 'rgba(17, 19, 18, 0.6)' }}>
+                        <Link
+                          to="/contact?type=Product%20question"
+                          aria-label={`Explore ${p.name}`}
+                          onClick={(e) => e.stopPropagation()}
+                          style={{ fontSize: '12px', textDecoration: 'underline', color: 'rgba(17, 19, 18, 0.6)' }}
+                        >
                           Product enquiry
                         </Link>
                       </div>
