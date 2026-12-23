@@ -23,12 +23,13 @@ export default function PaymentSummary({
   bank,
   promoInput,
   onChangePromoInput,
-  promoApplied,
+  appliedPromo,
   promoError,
   onApplyPromo,
   onRemovePromo,
   processing,
 }) {
+  const promoApplied = Boolean(appliedPromo)
   const getLiveMethodName = () => {
     if (paymentTab === 'upi') return `UPI · ${upiApp}`
     if (paymentTab === 'card') {
@@ -117,9 +118,9 @@ export default function PaymentSummary({
             {promoError}
           </span>
         )}
-        {promoApplied && (
+        {appliedPromo && (
           <div className="checkout-promo-success" role="status">
-            <span>✓ NOMAD10 applied (10% off)</span>
+            <span>✓ {appliedPromo.code} applied ({appliedPromo.discountPercent}% off)</span>
             <button
               type="button"
               className="checkout-promo-remove"
@@ -139,7 +140,7 @@ export default function PaymentSummary({
         </div>
 
         <AnimatePresence initial={false}>
-          {promoApplied && (
+          {appliedPromo && (
             <motion.div
               className="checkout-total-row checkout-total-row--discount"
               initial={{ opacity: 0, height: 0 }}
@@ -147,7 +148,7 @@ export default function PaymentSummary({
               exit={{ opacity: 0, height: 0 }}
               transition={{ duration: 0.2 }}
             >
-              <span>Discount (NOMAD10)</span>
+              <span>Discount ({appliedPromo.code})</span>
               <span className="checkout-semantic-green">−{formatINR(discount)}</span>
             </motion.div>
           )}

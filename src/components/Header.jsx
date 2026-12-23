@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { useCart } from '../context/CartContext'
+import { adminStore, AUTH_EVENT } from '../lib/adminStore.ts'
 import TransitionLink from './ui/TransitionLink'
 
 const SEARCH_CATALOG = [
@@ -31,6 +32,7 @@ export default function Header() {
   const [searchOpen, setSearchOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
   const [searchError, setSearchError] = useState('')
+  const [isAdminAuthed, setIsAdminAuthed] = useState(() => adminStore.isAdminAuthenticatedSync())
   const searchRef = useRef(null)
   const location = useLocation()
   const navigate = useNavigate()
@@ -86,6 +88,21 @@ export default function Header() {
     document.addEventListener('keydown', handler)
     return () => document.removeEventListener('keydown', handler)
   }, [state.panelOpen, dispatch])
+
+  useEffect(() => {
+    let cancelled = false
+    adminStore.getAdminSession().then((session) => {
+      if (!cancelled) setIsAdminAuthed(Boolean(session))
+    })
+    const syncAuth = () => setIsAdminAuthed(adminStore.isAdminAuthenticatedSync())
+    window.addEventListener(AUTH_EVENT, syncAuth)
+    window.addEventListener('storage', syncAuth)
+    return () => {
+      cancelled = true
+      window.removeEventListener(AUTH_EVENT, syncAuth)
+      window.removeEventListener('storage', syncAuth)
+    }
+  }, [])
 
   const handleToggleManifest = () => {
     const nextOpen = !state.panelOpen
@@ -214,7 +231,11 @@ export default function Header() {
             </svg>
           </button>
 
-          <Link className="nav-action" to="/login" aria-label="Sign in to your account">
+          <Link
+            className="nav-action"
+            to={isAdminAuthed ? '/admin' : '/login'}
+            aria-label={isAdminAuthed ? 'Open NOMAD Admin Dashboard' : 'Admin sign in'}
+          >
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <circle cx="12" cy="8" r="3.5"/>
               <path d="M5.5 21a6.5 6.5 0 0 1 13 0"/>

@@ -3,6 +3,7 @@ import { useParams, useNavigate, Link } from 'react-router-dom'
 import { LuChevronLeft, LuChevronRight } from 'react-icons/lu'
 import { X1_VARIANTS } from '../data/x1-variants'
 import { useCart } from '../context/CartContext'
+import { adminStore, STORE_EVENT } from '../lib/adminStore.ts'
 import ProductPrice from '../components/ProductPrice'
 import '../styles/x1-detail.css'
 
@@ -17,6 +18,26 @@ export default function X1() {
   const [activeImageIndex, setActiveImageIndex] = useState(0)
   const [activeTab, setActiveTab] = useState('description') // 'description', 'specs', 'who'
   const [quantity, setQuantity] = useState(1)
+  const [storeProducts, setStoreProducts] = useState(() => adminStore.getProductsSync())
+
+  useEffect(() => {
+    let cancelled = false
+    const syncProducts = () => {
+      adminStore.getProducts().then((list) => {
+        if (!cancelled) setStoreProducts(list)
+      }).catch(() => {})
+    }
+    syncProducts()
+    window.addEventListener(STORE_EVENT, syncProducts)
+    return () => {
+      cancelled = true
+      window.removeEventListener(STORE_EVENT, syncProducts)
+    }
+  }, [])
+
+  const storeRecord = storeProducts.find((p) => p.id === variant.id)
+  const livePrice = storeRecord ? storeRecord.price : variant.price
+  const outOfStock = storeRecord ? (storeRecord.status === 'out_of_stock' || storeRecord.stock <= 0) : false
 
   // Reset states when variant changes
   useEffect(() => {
@@ -37,13 +58,14 @@ export default function X1() {
   }
 
   const handleAddToCart = () => {
+    if (outOfStock) return
     dispatch({ 
       type: 'ADD_ITEM', 
       payload: { 
         id: variant.name, 
         name: variant.name, 
         variant: variant.colour, 
-        price: variant.price, 
+        price: livePrice, 
         img: variant.img 
       } 
     })
@@ -130,7 +152,7 @@ export default function X1() {
           </h1>
           <div className="x1-product-color">{variant.colour}</div>
           <div className="x1-product-price">
-            <ProductPrice priceString={variant.price} />
+            <ProductPrice priceString={livePrice} />
           </div>
 
           <div className="x1-tabs">
@@ -210,9 +232,11 @@ export default function X1() {
             <button 
               type="button"
               className="x1-add-btn" 
+              disabled={outOfStock}
+              style={outOfStock ? { opacity: 0.45, cursor: 'not-allowed' } : undefined}
               onClick={handleAddToCart}
             >
-              ADD TO MANIFEST
+              {outOfStock ? 'OUT OF STOCK' : 'ADD TO MANIFEST'}
             </button>
           </div>
         </div>

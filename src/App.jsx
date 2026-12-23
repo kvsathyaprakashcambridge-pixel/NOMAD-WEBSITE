@@ -10,6 +10,7 @@ import RouteReadiness from './components/ui/RouteReadiness'
 import ManifestPanel from './components/ManifestPanel'
 import { LoaderProvider, useLoader } from './context/LoaderContext'
 import { CartProvider } from './context/CartContext'
+import { adminStore } from './lib/adminStore.ts'
 import './styles/globals.css'
 import './styles/home.css'
 import './styles/loader.css'
@@ -22,23 +23,32 @@ const Contact = lazy(() => import('./pages/Contact'))
 const X1 = lazy(() => import('./pages/X1'))
 const Checkout = lazy(() => import('./pages/Checkout'))
 const Login = lazy(() => import('./pages/Login'))
+const Admin = lazy(() => import('./pages/Admin'))
+
+function ProtectedAdminRoute({ children }) {
+  if (!adminStore.isAdminAuthenticatedSync()) {
+    return <Navigate to="/login" replace />
+  }
+  return children
+}
 
 // Inner component so it can use useLoader (must be inside LoaderProvider)
 function AppInner() {
   const { loaderRef, opts } = useLoader()
   const location = useLocation()
-  const isLoginPage = location.pathname === '/login'
+  const isStandaloneShell =
+    location.pathname === '/login' || location.pathname.startsWith('/admin')
 
   return (
     <>
       <ScrollToTop />
 
-      {/* Site chrome — hidden on the login route */}
-      {!isLoginPage && <Header />}
+      {/* Site chrome — hidden on standalone /login and /admin routes */}
+      {!isStandaloneShell && <Header />}
 
-      <Suspense fallback={<div style={{ minHeight: '100vh', background: isLoginPage ? '#0d0f10' : 'var(--paper, #f4f1e9)' }} />}>
+      <Suspense fallback={<div style={{ minHeight: '100vh', background: 'var(--paper, #f4f1e9)' }} />}>
         {/* RouteReadiness hides the WordLoader transition overlay when the new page mounts */}
-        {!isLoginPage && <RouteReadiness />}
+        {!isStandaloneShell && <RouteReadiness />}
         <Routes>
           <Route path="/"              element={<Home />} />
           <Route path="/product"       element={<Product />} />
@@ -50,16 +60,24 @@ function AppInner() {
           <Route path="/x1/:variantId" element={<X1 />} />
           <Route path="/checkout"      element={<Checkout />} />
           <Route path="/login"         element={<Login />} />
+          <Route
+            path="/admin"
+            element={
+              <ProtectedAdminRoute>
+                <Admin />
+              </ProtectedAdminRoute>
+            }
+          />
         </Routes>
       </Suspense>
 
-      {!isLoginPage && <Footer />}
-      {!isLoginPage && <MobileMenu />}
-      {!isLoginPage && <ManifestPanel />}
-      {!isLoginPage && <BackTop />}
+      {!isStandaloneShell && <Footer />}
+      {!isStandaloneShell && <MobileMenu />}
+      {!isStandaloneShell && <ManifestPanel />}
+      {!isStandaloneShell && <BackTop />}
 
-      {/* Global transition overlay — only shown between non-login routes */}
-      {!isLoginPage && (
+      {/* Global transition overlay — only shown between storefront routes */}
+      {!isStandaloneShell && (
         <WordLoader
           ref={loaderRef}
           words={opts.words}

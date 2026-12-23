@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { useCart } from '../context/CartContext'
+import { adminStore } from '../lib/adminStore.ts'
 import ProductPrice from '../components/ProductPrice'
 import PaymentMethodSelector from '../components/checkout/PaymentMethodSelector'
 import PaymentSummary from '../components/checkout/PaymentSummary'
@@ -122,7 +123,7 @@ export default function Checkout() {
   const [bank, setBank] = useState('HDFC Bank')
 
   const [promoInput, setPromoInput] = useState('')
-  const [promoApplied, setPromoApplied] = useState(false)
+  const [appliedPromo, setAppliedPromo] = useState(null)
   const [promoError, setPromoError] = useState('')
 
   const [errors, setErrors] = useState({})
@@ -137,7 +138,7 @@ export default function Checkout() {
     }
   }, [])
 
-  const discount = promoApplied ? Math.round(totalPrice * 0.1) : 0
+  const discount = appliedPromo ? Math.round(totalPrice * (appliedPromo.discountPercent / 100)) : 0
   const grandTotal = Math.max(0, totalPrice - discount)
 
   const clearFieldError = (field) => {
@@ -150,23 +151,29 @@ export default function Checkout() {
     clearFieldError(name)
   }
 
-  const handleApplyPromo = () => {
+  const handleApplyPromo = async () => {
     const code = promoInput.trim().toUpperCase()
     if (!code) {
       setPromoError('Enter a promo code to apply.')
       return
     }
-    if (code === 'NOMAD10') {
-      setPromoApplied(true)
-      setPromoError('')
-    } else {
-      setPromoApplied(false)
-      setPromoError('Invalid promo code. Try NOMAD10 for 10% off.')
+    try {
+      const matched = await adminStore.validatePromo(code)
+      if (matched) {
+        setAppliedPromo(matched)
+        setPromoError('')
+      } else {
+        setAppliedPromo(null)
+        setPromoError('Invalid or inactive promo code. Try NOMAD10.')
+      }
+    } catch {
+      setAppliedPromo(null)
+      setPromoError('Unable to verify promo code right now.')
     }
   }
 
   const handleRemovePromo = () => {
-    setPromoApplied(false)
+    setAppliedPromo(null)
     setPromoInput('')
     setPromoError('')
   }
@@ -287,7 +294,7 @@ export default function Checkout() {
       })),
       subtotal: totalPrice,
       discount,
-      promoCode: promoApplied ? 'NOMAD10' : null,
+      promoCode: appliedPromo ? appliedPromo.code : null,
       grandTotal,
     }
 
@@ -295,7 +302,12 @@ export default function Checkout() {
     timersRef.current = [
       setTimeout(() => setProcessingStep(1), 600),
       setTimeout(() => setProcessingStep(2), 1200),
-      setTimeout(() => {
+      setTimeout(async () => {
+        try {
+          await adminStore.addOrder({ ...orderSnapshot, status: 'Processing' })
+        } catch (err) {
+          console.warn('Unable to sync order to adminStore', err)
+        }
         try {
           sessionStorage.setItem(ORDER_STORAGE_KEY, JSON.stringify(orderSnapshot))
         } catch (err) {
@@ -630,7 +642,7 @@ export default function Checkout() {
                 setPromoInput(val)
                 if (promoError) setPromoError('')
               }}
-              promoApplied={promoApplied}
+              appliedPromo={appliedPromo}
               promoError={promoError}
               onApplyPromo={handleApplyPromo}
               onRemovePromo={handleRemovePromo}

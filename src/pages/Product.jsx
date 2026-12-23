@@ -3,6 +3,7 @@ import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { motion, useScroll, useTransform, useMotionValueEvent, AnimatePresence } from 'framer-motion'
 import ProductPrice from '../components/ProductPrice'
 import { useCart } from '../context/CartContext'
+import { adminStore, STORE_EVENT } from '../lib/adminStore.ts'
 
 import arcImg from '../assets/replace arc.webp'
 import vectorImg from '../assets/replace vector.webp'
@@ -216,6 +217,33 @@ export default function Product() {
   const galleryViewportRef = useRef(null)
   const productCardRefs = useRef({})
   const [highlightedProduct, setHighlightedProduct] = useState('')
+  const [storeProducts, setStoreProducts] = useState(() => adminStore.getProductsSync())
+
+  useEffect(() => {
+    let cancelled = false
+    const syncProducts = () => {
+      adminStore.getProducts().then((list) => {
+        if (!cancelled) setStoreProducts(list)
+      }).catch(() => {})
+    }
+    syncProducts()
+    window.addEventListener(STORE_EVENT, syncProducts)
+    window.addEventListener('storage', syncProducts)
+    return () => {
+      cancelled = true
+      window.removeEventListener(STORE_EVENT, syncProducts)
+      window.removeEventListener('storage', syncProducts)
+    }
+  }, [])
+
+  const getStoreInfo = (key, fallbackPrice) => {
+    const matched = storeProducts.find((item) => item.id === key)
+    if (!matched) return { price: fallbackPrice, outOfStock: false }
+    return {
+      price: matched.price,
+      outOfStock: matched.status === 'out_of_stock' || matched.stock <= 0,
+    }
+  }
 
   const [scrollRange, setScrollRange] = useState(0)
   const [stickyHeight, setStickyHeight] = useState(0)
@@ -422,6 +450,7 @@ export default function Product() {
             {BEST_SELLERS.map(p => {
               const productKey = p.name.split(' ')[1].toLowerCase()
               const isHighlighted = highlightedProduct === productKey
+              const { price: livePrice, outOfStock } = getStoreInfo(productKey, p.price)
               return (
               <article 
                 key={p.name} 
@@ -447,14 +476,18 @@ export default function Product() {
                     <span className="best-seller-colour">{p.colour}</span>
                   </div>
                   <div className="best-seller-buy" style={{ display: 'flex', flexDirection: 'column', gap: '8px', alignItems: 'center' }}>
-                    <strong><ProductPrice priceString={p.price} /></strong>
+                    <strong><ProductPrice priceString={livePrice} /></strong>
                     <button 
                       type="button"
-                      aria-label={`Add to Manifest for ${p.name}`}
+                      disabled={outOfStock}
+                      title={outOfStock ? 'Out of stock' : `Add ${p.name} to Manifest`}
+                      aria-label={outOfStock ? `${p.name} is out of stock` : `Add to Manifest for ${p.name}`}
+                      style={outOfStock ? { opacity: 0.4, cursor: 'not-allowed' } : undefined}
                       onClick={(e) => {
                         e.stopPropagation()
                         e.preventDefault()
-                        dispatch({ type: 'ADD_ITEM', payload: { id: p.name, name: p.name, variant: p.colour, price: p.price, img: p.img } })
+                        if (outOfStock) return
+                        dispatch({ type: 'ADD_ITEM', payload: { id: p.name, name: p.name, variant: p.colour, price: livePrice, img: p.img } })
                         const btn = e.currentTarget
                         const nav = document.getElementById('manifest-nav-icon')
                         if (nav && nav.getBoundingClientRect().width > 0) {
@@ -464,8 +497,13 @@ export default function Product() {
                         }
                       }}
                     >
-                      +
+                      {outOfStock ? '×' : '+'}
                     </button>
+                    {outOfStock && (
+                      <span style={{ fontSize: '10px', fontWeight: 700, color: '#b93829', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                        Out of Stock
+                      </span>
+                    )}
                     <Link
                       to="/contact?topic=Product%20question"
                       aria-label={`Ask about ${p.name}`}
@@ -523,7 +561,9 @@ export default function Product() {
                 className="x1-horizontal-track"
                 style={desktopMotionStyle}
               >
-                {X1_VARIANTS.map((p, i) => (
+                {X1_VARIANTS.map((p, i) => {
+                  const { price: livePrice, outOfStock } = getStoreInfo(p.id, p.price)
+                  return (
                   <article 
                     key={p.name} 
                     ref={(el) => { productCardRefs.current[p.id] = el }}
@@ -547,14 +587,18 @@ export default function Product() {
                         <span className="best-seller-colour">{p.colour}</span>
                       </div>
                       <div className="best-seller-buy" style={{ display: 'flex', flexDirection: 'column', gap: '8px', alignItems: 'center' }}>
-                        <strong><ProductPrice priceString={p.price} /></strong>
+                        <strong><ProductPrice priceString={livePrice} /></strong>
                         <button 
                           type="button"
-                          aria-label={`Add to Manifest for ${p.name}`}
+                          disabled={outOfStock}
+                          title={outOfStock ? 'Out of stock' : `Add ${p.name} to Manifest`}
+                          aria-label={outOfStock ? `${p.name} is out of stock` : `Add to Manifest for ${p.name}`}
+                          style={outOfStock ? { opacity: 0.4, cursor: 'not-allowed' } : undefined}
                           onClick={(e) => {
                             e.stopPropagation()
                             e.preventDefault()
-                            dispatch({ type: 'ADD_ITEM', payload: { id: p.name, name: p.name, variant: p.colour, price: p.price, img: p.img } })
+                            if (outOfStock) return
+                            dispatch({ type: 'ADD_ITEM', payload: { id: p.name, name: p.name, variant: p.colour, price: livePrice, img: p.img } })
                             const btn = e.currentTarget
                             const nav = document.getElementById('manifest-nav-icon')
                             if (nav) {
@@ -564,8 +608,13 @@ export default function Product() {
                             }
                           }}
                         >
-                          +
+                          {outOfStock ? '×' : '+'}
                         </button>
+                        {outOfStock && (
+                          <span style={{ fontSize: '10px', fontWeight: 700, color: '#b93829', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                            Out of Stock
+                          </span>
+                        )}
                         <Link
                           to="/contact?topic=Product%20question"
                           aria-label={`Ask about ${p.name}`}
@@ -577,7 +626,8 @@ export default function Product() {
                       </div>
                     </div>
                   </article>
-                ))}
+                  )
+                })}
               </motion.div>
             </div>
           </div>

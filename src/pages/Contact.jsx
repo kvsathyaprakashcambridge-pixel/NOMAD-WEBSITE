@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useLocation } from 'react-router-dom'
+import { adminStore } from '../lib/adminStore.ts'
 
 const FAQ_ITEMS = [
   { q: 'Is NOMAD X1 waterproof?', a: 'It is designed to resist light rain and accidental spills, but it is not intended for complete water immersion.' },
@@ -42,6 +43,7 @@ function FAQItem({ q, a }) {
 export default function Contact() {
   const location = useLocation()
   const [submitted, setSubmitted] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
   const [errors, setErrors] = useState({})
   const [form, setForm] = useState({
     name: '',
@@ -76,11 +78,27 @@ export default function Contact() {
     return e
   }
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault()
+    if (submitting) return
     const errs = validate()
     setErrors(errs)
-    if (Object.keys(errs).length === 0) setSubmitted(true)
+    if (Object.keys(errs).length > 0) return
+
+    setSubmitting(true)
+    try {
+      await adminStore.addMessage({
+        name: form.name,
+        email: form.email,
+        topic: form.topic,
+        message: form.message,
+      })
+      setSubmitted(true)
+    } catch (err) {
+      setErrors({ message: err?.message || 'Unable to send message right now.' })
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   const handleChange = (e) => {
@@ -175,7 +193,9 @@ export default function Contact() {
 
                 {/* Submit */}
                 <div className="field full">
-                  <button className="btn btn-primary" type="submit">Send Message</button>
+                  <button className="btn btn-primary" type="submit" disabled={submitting}>
+                    {submitting ? 'Sending...' : 'Send Message'}
+                  </button>
                 </div>
               </form>
             ) : (
