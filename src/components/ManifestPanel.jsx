@@ -69,23 +69,9 @@ export default function ManifestPanel() {
             animate={{ x: 0 }}
             exit={{ x: '100%' }}
             transition={{ duration: 0.5, ease: EASE }}
-            style={{
-              position: 'fixed',
-              top: 0,
-              right: 0,
-              width: 'min(100vw, 480px)',
-              height: '100dvh',
-              maxHeight: '100dvh',
-              backgroundColor: '#111312',
-              color: '#f4f1e9',
-              zIndex: 100,
-              display: 'flex',
-              flexDirection: 'column',
-              boxShadow: '-10px 0 40px rgba(0,0,0,0.3)',
-            }}
           >
             {/* Header */}
-            <header className="manifest-header" style={{ padding: '40px 32px 24px', flexShrink: 0, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+            <header className="manifest-header">
               <div>
                 <p className="eyebrow" style={{ color: 'rgba(255,255,255,0.5)', marginBottom: '8px' }}>Your loadout</p>
                 <h2 style={{ fontFamily: 'Syne, sans-serif', fontSize: '28px', margin: 0 }}>The Manifest</h2>
@@ -94,7 +80,6 @@ export default function ManifestPanel() {
                 type="button"
                 className="manifest-close-btn"
                 onClick={() => dispatch({ type: 'TOGGLE_PANEL', payload: false })}
-                style={{ background: 'none', border: 'none', color: '#fff', cursor: 'pointer', padding: '8px', margin: '-8px', minWidth: '44px', minHeight: '44px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
                 aria-label="Close Manifest"
               >
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
@@ -105,7 +90,7 @@ export default function ManifestPanel() {
             </header>
 
             {/* Body */}
-            <div className="manifest-body" style={{ flexGrow: 1, overflowY: 'auto', padding: '0 32px' }}>
+            <div className="manifest-body">
               {items.length === 0 ? (
                 <div style={{ display: 'flex', flexDirection: 'column', height: '100%', alignItems: 'center', justifyContent: 'center', gap: '20px', color: 'rgba(255,255,255,0.4)', fontFamily: 'Manrope, sans-serif' }}>
                   <span>Nothing logged yet</span>
@@ -220,16 +205,7 @@ export default function ManifestPanel() {
             </div>
 
             {/* Footer */}
-            <footer 
-              className="manifest-footer"
-              style={{ 
-                flexShrink: 0, 
-                padding: '24px 32px calc(24px + max(12px, env(safe-area-inset-bottom)))', 
-                borderTop: '2px solid rgba(255,255,255,0.2)',
-                background: '#111312',
-                paddingBottom: 'calc(max(24px, 90px + env(safe-area-inset-bottom)))'
-              }}
-            >
+            <footer className="manifest-footer">
               <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '24px', fontSize: '18px', fontWeight: 700, fontFamily: "'Manrope', 'Inter', sans-serif", fontVariantNumeric: 'tabular-nums' }}>
                 <span>Total</span>
                 <span><ProductPrice priceString={totalPrice} /></span>

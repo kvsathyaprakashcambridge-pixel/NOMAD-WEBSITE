@@ -871,8 +871,28 @@
     gap: 12px;
   }
   .checkout-input,
-  .checkout-select {
+  .checkout-select,
+  .checkout-promo-input {
     font-size: 16px;
+  }
+  .checkout-add-method-btn,
+  .checkout-chip,
+  .checkout-promo-remove {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .checkout-promo-row {
+    flex-wrap: wrap;
+  }
+  .checkout-promo-input {
+    min-width: 0;
+    flex: 1 1 180px;
+  }
+  .checkout-promo-btn {
+    min-height: 44px;
+    flex: 1 1 auto;
   }
   .checkout-pay-cta {
     width: 100%;

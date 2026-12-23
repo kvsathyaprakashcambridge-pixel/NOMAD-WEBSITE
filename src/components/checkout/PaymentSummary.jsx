@@ -97,7 +97,9 @@ export default function PaymentSummary({
         <div className="checkout-promo-row">
           <input
             id="checkout-promo"
+            name="promoCode"
             type="text"
+            autoComplete="off"
             className="checkout-input"
             placeholder="Try NOMAD10"
             value={promoInput}

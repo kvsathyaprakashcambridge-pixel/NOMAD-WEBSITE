@@ -159,7 +159,7 @@ export default function Home() {
   const displayedFeatureIndex = hoveredFeatureIndex ?? selectedFeatureIndex
   const hasHover = typeof window !== 'undefined' ? window.matchMedia("(hover: hover) and (pointer: fine)").matches : false
   
-  const isMobile = typeof window !== 'undefined' ? window.innerWidth < 768 : false;
+  const isMobile = isMobileOrbit;
   
   const shouldReduceMotion = useReducedMotion();
   const tScale = isMobile ? 0.7 : 1;
@@ -215,8 +215,8 @@ export default function Home() {
     hidden: { opacity: 0 },
     visible: { opacity: 1, filter: 'blur(0px)', transition: { duration: 0.15 } }
   } : {
-    hidden: { opacity: 0, x: `calc(-50% + 15px)`, y: isMobile ? 33 : 49, scale: 1.109, filter: 'blur(5px)' },
-    visible: { opacity: 1, x: `calc(-50% + 15px)`, y: 13, scale: 1.180, filter: 'blur(0px)', transition: { delay: 0.32 * tScale, duration: 0.45 * tScale, ease: [0.16, 1, 0.3, 1] } }
+    hidden: { opacity: 0, filter: 'blur(5px)' },
+    visible: { opacity: 1, filter: 'blur(0px)', transition: { delay: 0.32 * tScale, duration: 0.45 * tScale, ease: [0.16, 1, 0.3, 1] } }
   };
 
   /* Reveal observer (secondary Product Focus slides warm after idle via imageWarmup) */
@@ -250,19 +250,21 @@ export default function Home() {
               A modular smart backpack built for work, travel, technology, and everyday movement.
             </motion.p>
           </div>
-          <motion.div className="hero-word" aria-hidden="true" initial={false} animate="visible" variants={wordVariants}>NOMAD</motion.div>
-          <div className="hero-product">
-            <motion.img
-              className="hero-bag-image"
-              src={heroFull}
-              alt="Black NOMAD X1 modular backpack shown from the front"
-              width="1000"
-              height="1000"
-              loading="eager"
-              decoding="async"
-              fetchPriority="high"
-              initial={false} animate="visible" variants={bagVariants}
-            />
+          <div className="hero-visual-stage">
+            <motion.div className="hero-word" aria-hidden="true" initial={false} animate="visible" variants={wordVariants}>NOMAD</motion.div>
+            <div className="hero-product">
+              <motion.img
+                className="hero-bag-image"
+                src={heroFull}
+                alt="Black NOMAD X1 modular backpack shown from the front"
+                width="1000"
+                height="1000"
+                loading="eager"
+                decoding="async"
+                fetchPriority="high"
+                initial={false} animate="visible" variants={bagVariants}
+              />
+            </div>
           </div>
         </div>
       </section>
@@ -354,15 +356,17 @@ export default function Home() {
           </div>
           ) : (
           <div className="feature-mobile-layout">
-            <img
-              className="feature-mobile-bag"
-              src={orbitBag}
-              alt="NOMAD X1 modular backpack shown from the front"
-              width="700"
-              height="700"
-              loading="lazy"
-              decoding="async"
-            />
+            <div className="feature-mobile-stage">
+              <img
+                className="feature-mobile-bag"
+                src={orbitBag}
+                alt="NOMAD X1 modular backpack shown from the front"
+                width="700"
+                height="700"
+                loading="lazy"
+                decoding="async"
+              />
+            </div>
             
             <div className="feature-mobile-grid">
               {PINS.map((pin, index) => {
@@ -454,7 +458,7 @@ export default function Home() {
             <article className="product-focus-panel">
               <p className="product-focus-kicker">Modular smart backpack</p>
               <h2 id="product-focus-title">One system.<br />Configured around you.</h2>
-              <p className="product-focus-price"><ProductPrice priceString="₹4,999" /></p>
+              <p className="product-focus-price"><ProductPrice priceString="₹8,999" /></p>
               <div className="product-focus-description">
                 <span>Description</span>
                 <p>NOMAD <span className="x1-normal">X1</span> adapts from daily carry to short-journey mode, with protected technology storage and modular organisation throughout.</p>
@@ -511,7 +515,7 @@ export default function Home() {
             <h2>Carry less chaos.</h2>
             <p>Discover how NOMAD <span className="x1-normal">X1</span> can organise the tools, technology and essentials that move with you.</p>
           </div>
-          <Link className="btn" to="/product">Explore NOMAD <span className="x1-normal">X1</span></Link>
+          <Link className="btn" to="/product"><span>Explore NOMAD&nbsp;<span className="x1-normal">X1</span></span></Link>
         </div>
       </section>
     </main>

@@ -155,7 +155,9 @@ export default function PaymentMethodSelector({
                             <label className="checkout-label" htmlFor="checkout-upiId">UPI ID *</label>
                             <input
                               id="checkout-upiId"
+                              name="upiId"
                               type="text"
+                              autoComplete="off"
                               className="checkout-input"
                               placeholder="nomad@okaxis"
                               value={upiId}
@@ -181,7 +183,9 @@ export default function PaymentMethodSelector({
                               <input
                                 ref={cardInputRef}
                                 id="checkout-cardNumber"
+                                name="cardNumber"
                                 type="text"
+                                autoComplete="cc-number"
                                 inputMode="numeric"
                                 maxLength={19}
                                 className="checkout-input"
@@ -202,7 +206,9 @@ export default function PaymentMethodSelector({
                               <label className="checkout-label" htmlFor="checkout-cardExpiry">Expiry (MM/YY) *</label>
                               <input
                                 id="checkout-cardExpiry"
+                                name="cardExpiry"
                                 type="text"
+                                autoComplete="cc-exp"
                                 inputMode="numeric"
                                 maxLength={5}
                                 className="checkout-input"
@@ -223,7 +229,9 @@ export default function PaymentMethodSelector({
                               <label className="checkout-label" htmlFor="checkout-cardCvv">CVV *</label>
                               <input
                                 id="checkout-cardCvv"
+                                name="cardCvv"
                                 type="password"
+                                autoComplete="cc-csc"
                                 inputMode="numeric"
                                 maxLength={3}
                                 className="checkout-input"
@@ -245,7 +253,9 @@ export default function PaymentMethodSelector({
                               <label className="checkout-label" htmlFor="checkout-cardName">Name on Card *</label>
                               <input
                                 id="checkout-cardName"
+                                name="cardName"
                                 type="text"
+                                autoComplete="cc-name"
                                 className="checkout-input"
                                 placeholder="AARAV SHARMA"
                                 value={card.name}
@@ -270,6 +280,7 @@ export default function PaymentMethodSelector({
                             <label className="checkout-label" htmlFor="checkout-bank">Select Bank *</label>
                             <select
                               id="checkout-bank"
+                              name="netbankingBank"
                               className="checkout-select"
                               value={bank}
                               onChange={(e) => {

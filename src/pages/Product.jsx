@@ -97,6 +97,7 @@ const SYSTEM_GALLERY = [
     id: 'exterior',
     number: '01',
     shortTitle: 'EXTERIOR',
+    mobileLabel: '01 Exterior',
     title: 'EXTERIOR SILHOUETTE',
     description: 'Structured everyday form with protected front access.',
     selectorCaption: 'Form and front access',
@@ -116,6 +117,7 @@ const SYSTEM_GALLERY = [
     id: 'interior',
     number: '02',
     shortTitle: 'INTERIOR',
+    mobileLabel: '02 Interior',
     title: 'INTERIOR ORGANISATION',
     description: 'Divided storage for technology, accessories and daily essentials.',
     selectorCaption: 'Divided storage layout',
@@ -135,6 +137,7 @@ const SYSTEM_GALLERY = [
     id: 'laptop',
     number: '03',
     shortTitle: 'LAPTOP',
+    mobileLabel: '03 Laptop',
     title: 'LAPTOP COMPARTMENT',
     description: 'Protected storage designed around the dedicated laptop compartment.',
     selectorCaption: 'Protected technology storage',
@@ -154,6 +157,7 @@ const SYSTEM_GALLERY = [
     id: 'rear',
     number: '04',
     shortTitle: 'REAR SUPPORT',
+    mobileLabel: '04 Rear',
     title: 'REAR SUPPORT',
     description: 'Padded body-side support with discreet storage for smaller valuables.',
     selectorCaption: 'Padding and secure storage',
@@ -173,6 +177,7 @@ const SYSTEM_GALLERY = [
     id: 'expansion',
     number: '05',
     shortTitle: 'EXPANSION',
+    mobileLabel: '05 Expansion',
     title: 'EXPANSION AND SUPPORT',
     description: 'Expandable capacity supported by a structured side profile.',
     selectorCaption: 'Additional carrying depth',
@@ -347,12 +352,14 @@ export default function Product() {
       updateMeasurements()
     }
     mediaQueryMotion.addEventListener('change', handleMotionChange)
+    window.addEventListener('resize', updateMeasurements)
 
     return () => {
       observer.disconnect()
       mediaQueryDesktop.removeEventListener('change', handleDesktopChange)
       mediaQueryTablet.removeEventListener('change', handleTabletChange)
       mediaQueryMotion.removeEventListener('change', handleMotionChange)
+      window.removeEventListener('resize', updateMeasurements)
     }
   }, [])
 
@@ -540,11 +547,11 @@ export default function Product() {
       </section>
 
       {/* ─── X1 Lineup ─── */}
-      <section ref={sectionRef} className={`section x1-lineup ${shouldUseStickyMotion ? 'is-desktop' : ''}`} style={shouldUseStickyMotion ? { height: sectionHeight, paddingTop: 0, paddingBottom: 0 } : {}} aria-labelledby="x1-lineup-title">
+      <section ref={sectionRef} className={`section x1-lineup ${shouldUseStickyMotion ? 'is-desktop' : ''}`} style={shouldUseStickyMotion ? { height: sectionHeight, paddingTop: 0, paddingBottom: 0 } : undefined} aria-labelledby="x1-lineup-title">
         <div ref={stickyViewportRef} className="x1-sticky-viewport">
           <div className="x1-scroll-layout">
             <aside className="x1-scroll-editorial">
-              <header className="product-page-section-head" style={{ display: 'block', margin: 0, paddingBottom: '30px' }}>
+              <header className="product-page-section-head">
                 <div>
                   <p className="eyebrow">NOMAD <span className="x1-plain-prefix">X1</span> / DESIGN SERIES</p>
                   <h2 className="x1-scroll-title">
@@ -553,7 +560,7 @@ export default function Product() {
                     <span>EXPRESSIONS.</span>
                   </h2>
                 </div>
-                <p className="product-editorial-lede" style={{ marginTop: '24px' }}>Six interpretations of the <span className="x1-plain-prefix">X1</span> platform, each shaped around a different visual and functional character.</p>
+                <p className="product-editorial-lede">Six interpretations of the <span className="x1-plain-prefix">X1</span> platform, each shaped around a different visual and functional character.</p>
               </header>
               <div className="x1-scroll-progress-ui">
                 <div className="x1-scroll-ui-top">
@@ -772,6 +779,7 @@ export default function Product() {
                           {item.selectorCaption}
                         </span>
                       </span>
+                      <span className="x1-system-viewer__selector-mobile">{item.mobileLabel}</span>
                     </button>
                   )
                 })}
@@ -878,7 +886,7 @@ export default function Product() {
             <h2>Make NOMAD <span className="x1-normal">X1</span> part of your everyday movement.</h2>
           </div>
           <div className="actions">
-            <Link className="btn" to="/x1">Configure NOMAD <span className="x1-normal">X1</span></Link>
+            <Link className="btn" to="/x1"><span>Configure NOMAD&nbsp;<span className="x1-normal">X1</span></span></Link>
             <Link className="btn btn-dark" to="/contact?topic=Product%20question">Ask a Product Question</Link>
           </div>
         </div>

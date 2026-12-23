@@ -41,6 +41,9 @@ export const BagViewsCarousel = ({
   const [isHovered, setIsHovered] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
   const [containerWidth, setContainerWidth] = useState(1200);
+  const [isMobileView, setIsMobileView] = useState(() =>
+    typeof window !== 'undefined' ? window.matchMedia('(max-width: 767px)').matches : false
+  );
   const [touchStart, setTouchStart] = useState(null);
   const [touchEnd, setTouchEnd] = useState(null);
 
@@ -51,14 +54,20 @@ export const BagViewsCarousel = ({
   const activeView = views[activeIndex] || views[0];
 
   useEffect(() => {
+    const mq = window.matchMedia('(max-width: 767px)');
     function handleResize() {
+      setIsMobileView(mq.matches);
       if (imageContainerRef.current) {
         setContainerWidth(imageContainerRef.current.offsetWidth);
       }
     }
     handleResize();
     window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
+    mq.addEventListener("change", handleResize);
+    return () => {
+      window.removeEventListener("resize", handleResize);
+      mq.removeEventListener("change", handleResize);
+    };
   }, []);
 
   useEffect(() => {
@@ -97,9 +106,18 @@ export const BagViewsCarousel = ({
   }, [handlePrev, handleNext]);
 
   function getImageStyle(index) {
+    const isActive = index === activeIndex;
+    if (isMobileView) {
+      return {
+        zIndex: isActive ? 3 : 1,
+        opacity: isActive ? 1 : 0,
+        pointerEvents: isActive ? "auto" : "none",
+        transform: "translateX(0px) translateY(0px) scale(1) rotateY(0deg)",
+        transition: "opacity 0.25s ease",
+      };
+    }
     const gap = calculateGap(containerWidth);
     const maxStickUp = gap * 0.8;
-    const isActive = index === activeIndex;
     const isLeft = (activeIndex - 1 + viewsLength) % viewsLength === index;
     const isRight = (activeIndex + 1) % viewsLength === index;
     if (isActive) {
@@ -191,6 +209,26 @@ export const BagViewsCarousel = ({
               />
             </div>
           ))}
+          {isMobileView && (
+            <>
+              <button
+                type="button"
+                className="testimonial-edge-arrow is-prev"
+                onClick={handlePrev}
+                aria-label="Previous view"
+              >
+                <FaArrowLeft size={16} />
+              </button>
+              <button
+                type="button"
+                className="testimonial-edge-arrow is-next"
+                onClick={handleNext}
+                aria-label="Next view"
+              >
+                <FaArrowRight size={16} />
+              </button>
+            </>
+          )}
         </div>
         <div className="testimonial-content">
           <motion.div
@@ -211,49 +249,36 @@ export const BagViewsCarousel = ({
             </p>
           </motion.div>
           <div className="arrow-buttons" style={{ alignItems: 'center', flexWrap: 'wrap' }}>
-            <button
-              type="button"
-              className="arrow-button"
-              onClick={handlePrev}
-              style={{ backgroundColor: hoverPrev ? colorArrowHoverBg : colorArrowBg }}
-              onMouseEnter={() => setHoverPrev(true)}
-              onMouseLeave={() => setHoverPrev(false)}
-              aria-label="Previous view"
-            >
-              <FaArrowLeft size={18} color={colorArrowFg} />
-            </button>
-            <button
-              type="button"
-              className="arrow-button"
-              onClick={handleNext}
-              style={{ backgroundColor: hoverNext ? colorArrowHoverBg : colorArrowBg }}
-              onMouseEnter={() => setHoverNext(true)}
-              onMouseLeave={() => setHoverNext(false)}
-              aria-label="Next view"
-            >
-              <FaArrowRight size={18} color={colorArrowFg} />
-            </button>
+            <div className="testimonial-inline-arrows">
+              <button
+                type="button"
+                className="arrow-button"
+                onClick={handlePrev}
+                style={{ backgroundColor: hoverPrev ? colorArrowHoverBg : colorArrowBg }}
+                onMouseEnter={() => setHoverPrev(true)}
+                onMouseLeave={() => setHoverPrev(false)}
+                aria-label="Previous view"
+              >
+                <FaArrowLeft size={18} color={colorArrowFg} />
+              </button>
+              <button
+                type="button"
+                className="arrow-button"
+                onClick={handleNext}
+                style={{ backgroundColor: hoverNext ? colorArrowHoverBg : colorArrowBg }}
+                onMouseEnter={() => setHoverNext(true)}
+                onMouseLeave={() => setHoverNext(false)}
+                aria-label="Next view"
+              >
+                <FaArrowRight size={18} color={colorArrowFg} />
+              </button>
+            </div>
             {onAddToManifest && (
               <button
                 type="button"
-                className="features-manifest-cta"
+                className={`features-manifest-cta${outOfStock ? ' is-out-of-stock' : ''}`}
                 disabled={outOfStock}
                 onClick={onAddToManifest}
-                style={{
-                  marginLeft: 'auto',
-                  minHeight: '46px',
-                  padding: '0 22px',
-                  borderRadius: '999px',
-                  border: 'none',
-                  background: outOfStock ? 'rgba(128,128,128,0.35)' : '#c55d2d',
-                  color: '#ffffff',
-                  fontFamily: "'Manrope', 'Inter', sans-serif",
-                  fontVariantNumeric: 'tabular-nums',
-                  fontSize: '0.86rem',
-                  fontWeight: 700,
-                  cursor: outOfStock ? 'not-allowed' : 'pointer',
-                  transition: 'background-color 0.2s, transform 0.2s',
-                }}
               >
                 {outOfStock
                   ? 'Out of Stock'
@@ -265,123 +290,6 @@ export const BagViewsCarousel = ({
           </div>
         </div>
       </div>
-      <style>{`
-        .testimonial-container {
-          width: 100%;
-          max-width: 1200px;
-          padding: 2rem;
-          margin: 0 auto;
-          overflow: hidden;
-        }
-        .testimonial-grid {
-          display: grid;
-          gap: 5rem;
-        }
-        .image-container {
-          position: relative;
-          width: 100%;
-          height: 28rem;
-          perspective: 1000px;
-        }
-        .testimonial-image-box {
-          position: absolute;
-          width: 100%;
-          height: 100%;
-          border-radius: 1.5rem;
-          background: linear-gradient(135deg, rgba(255, 255, 255, 0.9) 0%, rgba(255, 255, 255, 0.65) 100%);
-          backdrop-filter: blur(16px);
-          -webkit-backdrop-filter: blur(16px);
-          border: 1px solid rgba(255, 255, 255, 0.6);
-          border-top: 1px solid rgba(255, 255, 255, 0.9);
-          border-left: 1px solid rgba(255, 255, 255, 0.8);
-          box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.6), inset 0 2px 20px rgba(255, 255, 255, 0.5);
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          padding: 0.5rem;
-        }
-        .testimonial-image {
-          width: 100%;
-          height: 100%;
-          object-fit: contain;
-          transform: scale(1.35);
-        }
-        .testimonial-content {
-          display: flex;
-          flex-direction: column;
-          justify-content: center;
-        }
-        .name {
-          margin: 0 0 0.5rem;
-        }
-        .designation {
-          margin: 0 0 2rem;
-        }
-        .arrow-buttons {
-          display: flex;
-          gap: 1rem;
-          padding-top: 2rem;
-          position: relative;
-          z-index: 10;
-        }
-        .arrow-button {
-          width: 3rem;
-          height: 3rem;
-          border-radius: 50%;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          cursor: pointer;
-          transition: background-color 0.3s;
-          border: none;
-        }
-        @media (min-width: 768px) {
-          .testimonial-grid {
-            grid-template-columns: 1fr 1fr;
-            align-items: center;
-            gap: 8rem;
-          }
-          .testimonial-grid.reverse-layout .image-container {
-            order: 2;
-          }
-          .testimonial-grid.reverse-layout .testimonial-content {
-            order: 1;
-          }
-        }
-        @media (max-width: 767px) {
-          .testimonial-container {
-            padding: 0;
-          }
-          .testimonial-grid {
-            grid-template-columns: 1fr;
-            gap: 1.75rem;
-          }
-          .testimonial-grid.reverse-layout .image-container {
-            order: 0;
-          }
-          .testimonial-grid.reverse-layout .testimonial-content {
-            order: 0;
-          }
-          .image-container {
-            height: 290px;
-            overflow: hidden;
-            border-radius: 1.25rem;
-          }
-          .arrow-buttons {
-            padding-top: 1.25rem;
-            gap: 0.75rem;
-          }
-          .arrow-button {
-            min-width: 44px;
-            min-height: 44px;
-          }
-          .features-manifest-cta {
-            width: 100%;
-            margin-left: 0 !important;
-            min-height: 48px;
-          }
-        }
-      `}</style>
     </div>
   );
 };

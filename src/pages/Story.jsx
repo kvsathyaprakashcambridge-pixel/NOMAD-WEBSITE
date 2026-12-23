@@ -109,46 +109,44 @@ export default function Story() {
       </section>
 
 {/* ─── The Friction ─── */}
-      <section className="section section-dark story-friction" style={{ padding: '60px 0 140px 0', backgroundColor: '#0A0A0A' }}>
+      <section className="section section-dark story-friction">
         <div className="container">
-          <div style={{ maxWidth: '840px' }}>
-            
-            
-            <h2 style={{ fontSize: 'clamp(44px, 6vw, 64px)', lineHeight: 1.05, letterSpacing: '-0.02em', margin: '0 0 100px 0', color: '#F3EFE5', fontWeight: 600 }}>
+          <div className="story-friction__wrap">
+            <h2>
               Every bag I owned made<br/>me choose.
             </h2>
 
-            <div className="story-friction-notes" style={{ position: 'relative', display: 'flex', flexDirection: 'column', gap: '64px', borderLeft: '1px solid rgba(243, 239, 229, 0.1)', marginLeft: '5px' }}>
+            <div className="story-friction-notes">
               
-              <div className="friction-note" style={{ position: 'relative', paddingLeft: '40px' }}>
-                <div style={{ position: 'absolute', left: '-5px', top: '6px', width: '9px', height: '9px', borderRadius: '50%', backgroundColor: '#E26D3F' }}></div>
-                <time style={{ display: 'block', color: '#F3EFE5', fontSize: '12px', fontWeight: 700, letterSpacing: '0.08em', marginBottom: '16px', opacity: 0.9, fontFamily: "'Manrope', 'Inter', sans-serif", fontVariantNumeric: 'tabular-nums' }}>7:12 AM</time>
-                <p style={{ color: 'rgba(243, 239, 229, 0.7)', fontSize: '14px', lineHeight: 1.75, margin: 0, fontFamily: "'Manrope', 'Inter', sans-serif", letterSpacing: '0.01em', maxWidth: '580px' }}>— laptop charger tangled with earphones, both stuck under a textbook i didn't need until noon.</p>
+              <div className="friction-note">
+                <div className="friction-dot" aria-hidden="true"></div>
+                <time>7:12 AM</time>
+                <p>— laptop charger tangled with earphones, both stuck under a textbook i didn't need until noon.</p>
               </div>
 
-              <div className="friction-note" style={{ position: 'relative', paddingLeft: '40px' }}>
-                <div style={{ position: 'absolute', left: '-5px', top: '6px', width: '9px', height: '9px', borderRadius: '50%', backgroundColor: '#E26D3F' }}></div>
-                <time style={{ display: 'block', color: '#F3EFE5', fontSize: '12px', fontWeight: 700, letterSpacing: '0.08em', marginBottom: '16px', opacity: 0.9, fontFamily: "'Manrope', 'Inter', sans-serif", fontVariantNumeric: 'tabular-nums' }}>2:45 PM</time>
-                <p style={{ color: 'rgba(243, 239, 229, 0.7)', fontSize: '14px', lineHeight: 1.75, margin: 0, fontFamily: "'Manrope', 'Inter', sans-serif", letterSpacing: '0.01em', maxWidth: '580px' }}>— a strap slipping off one shoulder mid-run for a bus, everything shifting to one side.</p>
+              <div className="friction-note">
+                <div className="friction-dot" aria-hidden="true"></div>
+                <time>2:45 PM</time>
+                <p>— a strap slipping off one shoulder mid-run for a bus, everything shifting to one side.</p>
               </div>
 
-              <div className="friction-note" style={{ position: 'relative', paddingLeft: '40px' }}>
-                <div style={{ position: 'absolute', left: '-5px', top: '6px', width: '9px', height: '9px', borderRadius: '50%', backgroundColor: '#E26D3F' }}></div>
-                <time style={{ display: 'block', color: '#F3EFE5', fontSize: '12px', fontWeight: 700, letterSpacing: '0.08em', marginBottom: '16px', opacity: 0.9, fontFamily: "'Manrope', 'Inter', sans-serif", fontVariantNumeric: 'tabular-nums' }}>11:30 PM</time>
-                <p style={{ color: 'rgba(243, 239, 229, 0.7)', fontSize: '14px', lineHeight: 1.75, margin: 0, fontFamily: "'Manrope', 'Inter', sans-serif", letterSpacing: '0.01em', maxWidth: '580px' }}>— emptying the whole bag onto the floor to find one usb cable.</p>
+              <div className="friction-note">
+                <div className="friction-dot" aria-hidden="true"></div>
+                <time>11:30 PM</time>
+                <p>— emptying the whole bag onto the floor to find one usb cable.</p>
               </div>
 
             </div>
             
-            <blockquote className="pull-quote" style={{ margin: '120px 0 80px 0' }}>
-              <h2 style={{ fontSize: 'clamp(40px, 5.5vw, 60px)', lineHeight: 1.1, letterSpacing: '-0.02em', margin: 0, color: '#F3EFE5', fontWeight: 600 }}>
+            <blockquote className="pull-quote">
+              <h2>
                 None of it was really about<br/>the bag. It was about how<br/>much of my day I was losing<br/>to it.
               </h2>
             </blockquote>
           </div>
 
-          <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-            <p className="friction-close" style={{ margin: 0, textAlign: 'right', maxWidth: '480px', fontSize: '16px', lineHeight: 1.5, color: '#E26D3F' }}>
+          <div className="story-friction-close-wrap">
+            <p className="friction-close">
               If you've unpacked your whole bag to find one thing, you already know the problem NOMAD was built to solve.
             </p>
           </div>

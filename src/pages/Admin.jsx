@@ -504,7 +504,10 @@ export default function Admin() {
                 <div>
                   <div className="admin-toolbar">
                     <input
+                      id="admin-order-search"
+                      name="orderSearch"
                       type="search"
+                      autoComplete="off"
                       aria-label="Search orders by Order ID or customer name"
                       className="admin-search-input"
                       placeholder="Search NMD-... or customer name..."
@@ -559,6 +562,8 @@ export default function Admin() {
 
                               <div>
                                 <select
+                                  id={`order-status-${order.orderId}`}
+                                  name={`status-${order.orderId}`}
                                   aria-label={`Order status for ${order.orderId}`}
                                   className="admin-status-select"
                                   value={order.status}
@@ -656,6 +661,7 @@ export default function Admin() {
                             <label htmlFor={`price-${product.id}`}>Price (₹)</label>
                             <input
                               id={`price-${product.id}`}
+                              name={`price-${product.id}`}
                               type="number"
                               min="0"
                               className="admin-input"
@@ -668,6 +674,7 @@ export default function Admin() {
                             <label htmlFor={`stock-${product.id}`}>Stock Count</label>
                             <input
                               id={`stock-${product.id}`}
+                              name={`stock-${product.id}`}
                               type="number"
                               min="0"
                               className="admin-input"
@@ -680,6 +687,7 @@ export default function Admin() {
                             <label htmlFor={`status-${product.id}`}>Status</label>
                             <select
                               id={`status-${product.id}`}
+                              name={`status-${product.id}`}
                               className="admin-select"
                               value={draft.status}
                               onChange={(e) => handleProductDraftChange(product.id, 'status', e.target.value)}
@@ -718,7 +726,9 @@ export default function Admin() {
                         <label htmlFor="promo-code-input">Promo Code</label>
                         <input
                           id="promo-code-input"
+                          name="promoCode"
                           type="text"
+                          autoComplete="off"
                           className="admin-input"
                           placeholder="NOMAD20"
                           value={newPromoCode}
@@ -733,6 +743,7 @@ export default function Admin() {
                         <label htmlFor="promo-discount-input">Discount %</label>
                         <input
                           id="promo-discount-input"
+                          name="promoDiscount"
                           type="number"
                           min="1"
                           max="90"
@@ -747,6 +758,8 @@ export default function Admin() {
 
                       <label className="admin-checkbox-label">
                         <input
+                          id="promo-active-checkbox"
+                          name="promoActive"
                           type="checkbox"
                           checked={newPromoActive}
                           onChange={(e) => setNewPromoActive(e.target.checked)}

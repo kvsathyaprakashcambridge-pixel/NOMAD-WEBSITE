@@ -257,7 +257,10 @@ export default function Header() {
             >
               <div style={{ display: 'flex', width: '100%' }}>
                 <input
+                  id="header-search-input"
+                  name="q"
                   type="search"
+                  autoComplete="off"
                   aria-label="Search NOMAD"
                   placeholder="Search bags, features, story…"
                   value={searchQuery}

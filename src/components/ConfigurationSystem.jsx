@@ -111,11 +111,10 @@ function DesktopConfigurationSystem({ modes, activeMode, setActiveMode, isTablet
       return prev;
     });
   });
-  const vhAmount = isTablet ? "180vh" : "200vh";
   const progressHeight = activeMode === 0 ? "0%" : activeMode === 1 ? "50%" : "100%";
 
   return (
-    <section ref={sectionRef} className="config-system-wrapper" style={{ height: vhAmount, position: 'relative' }}>
+    <section ref={sectionRef} className={`config-system-wrapper${isTablet ? ' is-tablet' : ''}`}>
       <div className="config-sticky-container">
         <div className="container config-container">
           
