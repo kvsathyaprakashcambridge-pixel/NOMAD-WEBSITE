@@ -20,6 +20,9 @@ export const BagViewsCarousel = ({
   colors = {},
   fontSizes = {},
   reverse = false,
+  onAddToManifest,
+  addPrice,
+  outOfStock = false,
 }) => {
   const colorName = colors.name ?? "#000";
   const colorDesignation = colors.designation ?? "#6b7280";
@@ -179,7 +182,7 @@ export const BagViewsCarousel = ({
                 alt={view.name}
                 className="testimonial-image"
                 data-index={index}
-                loading={index === 0 ? "eager" : "lazy"}
+                loading="eager"
                 decoding="async"
               />
             </div>
@@ -189,9 +192,9 @@ export const BagViewsCarousel = ({
           <motion.div
             key={`${activeView.name}-${activeIndex}`}
             variants={quoteVariants}
-            initial="initial"
+            initial={false}
             animate="animate"
-            transition={{ duration: 0.28, ease: "easeInOut" }}
+            transition={{ duration: 0.25, ease: "easeInOut" }}
           >
             <h3 className="name" style={{ color: colorName, fontSize: fontSizeName, fontFamily: "'Syne', sans-serif", fontWeight: 700 }}>
               {activeView.name}
@@ -203,7 +206,7 @@ export const BagViewsCarousel = ({
               {activeView.quote}
             </p>
           </motion.div>
-          <div className="arrow-buttons">
+          <div className="arrow-buttons" style={{ alignItems: 'center', flexWrap: 'wrap' }}>
             <button
               type="button"
               className="arrow-button"
@@ -226,6 +229,35 @@ export const BagViewsCarousel = ({
             >
               <FaArrowRight size={18} color={colorArrowFg} />
             </button>
+            {onAddToManifest && (
+              <button
+                type="button"
+                className="features-manifest-cta"
+                disabled={outOfStock}
+                onClick={onAddToManifest}
+                style={{
+                  marginLeft: 'auto',
+                  minHeight: '46px',
+                  padding: '0 22px',
+                  borderRadius: '999px',
+                  border: 'none',
+                  background: outOfStock ? 'rgba(128,128,128,0.35)' : '#c55d2d',
+                  color: '#ffffff',
+                  fontFamily: "'Manrope', 'Inter', sans-serif",
+                  fontVariantNumeric: 'tabular-nums',
+                  fontSize: '0.86rem',
+                  fontWeight: 700,
+                  cursor: outOfStock ? 'not-allowed' : 'pointer',
+                  transition: 'background-color 0.2s, transform 0.2s',
+                }}
+              >
+                {outOfStock
+                  ? 'Out of Stock'
+                  : addPrice
+                    ? `Add to Manifest · ₹${Number(addPrice).toLocaleString('en-IN')}`
+                    : 'Add to Manifest'}
+              </button>
+            )}
           </div>
         </div>
       </div>
@@ -252,6 +284,7 @@ export const BagViewsCarousel = ({
           width: 100%;
           height: 100%;
           border-radius: 1.5rem;
+          overflow: hidden;
           background: linear-gradient(135deg, rgba(255, 255, 255, 0.9) 0%, rgba(255, 255, 255, 0.65) 100%);
           backdrop-filter: blur(16px);
           -webkit-backdrop-filter: blur(16px);
@@ -262,13 +295,13 @@ export const BagViewsCarousel = ({
           display: flex;
           align-items: center;
           justify-content: center;
-          padding: 0.5rem;
+          padding: 1.25rem;
         }
         .testimonial-image {
           width: 100%;
           height: 100%;
           object-fit: contain;
-          transform: scale(1.35);
+          transform: scale(1.06);
         }
         .testimonial-content {
           display: flex;

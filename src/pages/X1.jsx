@@ -39,13 +39,18 @@ export default function X1() {
   const livePrice = storeRecord ? storeRecord.price : variant.price
   const outOfStock = storeRecord ? (storeRecord.status === 'out_of_stock' || storeRecord.stock <= 0) : false
 
-  // Reset states when variant changes
+  // Reset states and preload all gallery images when variant changes
   useEffect(() => {
     setActiveImageIndex(0)
     setQuantity(1)
     setActiveTab('description')
     window.scrollTo(0, 0)
-  }, [variantId])
+
+    variant.gallery.forEach((item) => {
+      const img = new Image()
+      img.src = item.src
+    })
+  }, [variantId, variant])
 
   const gallery = variant.gallery
   

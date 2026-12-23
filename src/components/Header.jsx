@@ -245,22 +245,9 @@ export default function Header() {
           {searchOpen && (
             <form
               ref={searchRef}
-              className="header-search open"
+              className="header-search header-search-popover open"
               role="search"
               onSubmit={handleSearch}
-              style={{
-                position: 'absolute',
-                zIndex: 5,
-                right: 0,
-                top: 55,
-                display: 'flex',
-                flexDirection: 'column',
-                width: 'min(330px, calc(100vw - 32px))',
-                padding: 8,
-                background: '#fff',
-                border: '1px solid rgba(17,19,18,.12)',
-                boxShadow: '0 16px 40px rgba(17,19,18,.13)',
-              }}
             >
               <div style={{ display: 'flex', width: '100%' }}>
                 <input

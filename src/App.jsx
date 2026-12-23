@@ -5,22 +5,19 @@ import Header from './components/Header'
 import Footer from './components/Footer'
 import MobileMenu from './components/MobileMenu'
 import BackTop from './components/BackTop'
-import WordLoader from './components/ui/WordLoader'
-import RouteReadiness from './components/ui/RouteReadiness'
 import ManifestPanel from './components/ManifestPanel'
-import { LoaderProvider, useLoader } from './context/LoaderContext'
+import Home from './pages/Home'
+import Product from './pages/Product'
+import Features from './pages/Features'
+import Story from './pages/Story'
+import Contact from './pages/Contact'
+import X1 from './pages/X1'
+import { LoaderProvider } from './context/LoaderContext'
 import { CartProvider } from './context/CartContext'
 import { adminStore } from './lib/adminStore.ts'
 import './styles/globals.css'
 import './styles/home.css'
-import './styles/loader.css'
 
-const Home = lazy(() => import('./pages/Home'))
-const Product = lazy(() => import('./pages/Product'))
-const Features = lazy(() => import('./pages/Features'))
-const Story = lazy(() => import('./pages/Story'))
-const Contact = lazy(() => import('./pages/Contact'))
-const X1 = lazy(() => import('./pages/X1'))
 const Checkout = lazy(() => import('./pages/Checkout'))
 const Login = lazy(() => import('./pages/Login'))
 const Admin = lazy(() => import('./pages/Admin'))
@@ -32,9 +29,8 @@ function ProtectedAdminRoute({ children }) {
   return children
 }
 
-// Inner component so it can use useLoader (must be inside LoaderProvider)
+// Inner component
 function AppInner() {
-  const { loaderRef, opts } = useLoader()
   const location = useLocation()
   const isStandaloneShell =
     location.pathname === '/login' || location.pathname.startsWith('/admin')
@@ -46,9 +42,7 @@ function AppInner() {
       {/* Site chrome — hidden on standalone /login and /admin routes */}
       {!isStandaloneShell && <Header />}
 
-      <Suspense fallback={<div style={{ minHeight: '100vh', background: 'var(--paper, #f4f1e9)' }} />}>
-        {/* RouteReadiness hides the WordLoader transition overlay when the new page mounts */}
-        {!isStandaloneShell && <RouteReadiness />}
+      <Suspense fallback={<div style={{ minHeight: '100svh', background: 'var(--paper, #f4f1e9)' }} />}>
         <Routes>
           <Route path="/"              element={<Home />} />
           <Route path="/product"       element={<Product />} />
@@ -75,15 +69,6 @@ function AppInner() {
       {!isStandaloneShell && <MobileMenu />}
       {!isStandaloneShell && <ManifestPanel />}
       {!isStandaloneShell && <BackTop />}
-
-      {/* Global transition overlay — only shown between storefront routes */}
-      {!isStandaloneShell && (
-        <WordLoader
-          ref={loaderRef}
-          words={opts.words}
-          variant={opts.variant}
-        />
-      )}
     </>
   )
 }

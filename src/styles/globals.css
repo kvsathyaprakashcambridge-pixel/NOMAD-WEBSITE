@@ -15,7 +15,7 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-html { scroll-behavior: smooth; }
+html { scroll-behavior: smooth; overflow-x: clip; }
 body {
   margin: 0;
   background: var(--paper);
@@ -26,8 +26,11 @@ body {
   font-weight: 500;
   letter-spacing: -.006em;
   line-height: 1.65;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
+main { overflow-x: clip; }
+main img, main video, main canvas { max-width: 100%; }
+.editorial-hero .hero-bag-image { max-width: none; }
 body.menu-open { overflow: hidden; }
 h1, h2, h3, p { margin-top: 0; }
 h1, h2 { font-family: 'Syne', sans-serif; color: inherit; font-weight: 700; }
@@ -549,6 +552,21 @@ button:focus-visible {
 }
 .reveal.visible { opacity: 1; transform: translate3d(0, 0, 0); }
 
+/* ─── Header Search Popover ─── */
+.header-search-popover {
+  position: absolute;
+  z-index: 55;
+  right: 0;
+  top: 55px;
+  display: flex;
+  flex-direction: column;
+  width: min(330px, calc(100vw - 32px));
+  padding: 8px;
+  background: #ffffff;
+  border: 1px solid rgba(17, 19, 18, 0.12);
+  box-shadow: 0 16px 40px rgba(17, 19, 18, 0.13);
+}
+
 /* ─── Back to top ─── */
 .back-top {
   position: fixed;
@@ -556,7 +574,7 @@ button:focus-visible {
   bottom: 24px;
   width: 46px;
   height: 46px;
-  border: 0;
+  border: 1.5px solid rgba(17, 19, 18, 0.3);
   background: var(--orange);
   color: #fff;
   opacity: 0;
@@ -566,12 +584,13 @@ button:focus-visible {
   cursor: pointer;
   border-radius: 50%;
   font-size: 1.2rem;
+  box-shadow: 0 8px 24px rgba(17, 19, 18, 0.28);
 }
 .back-top.show { opacity: 1; pointer-events: auto; }
-.back-top.over-dark { color: #f7f4ec; border: 1px solid rgba(255,255,255,0.12); }
+.back-top.over-dark { color: #f7f4ec; border: 1.5px solid rgba(255,255,255,0.28); }
 
 /* ─── Footer ─── */
-.footer { background: #090b0a; color: #d6dad2; padding: 75px 0 32px; }
+.footer { background: #090b0a; color: #d6dad2; padding: 75px 0 92px; }
 .footer-grid {
   display: grid;
   grid-template-columns: 2fr 1fr 1fr 1.2fr;
@@ -645,7 +664,7 @@ body > main > .section:not(.section-dark):not(.section-soft):not(.cta),
   .timeline { grid-template-columns: repeat(3, 1fr); row-gap: 25px; }
   .footer-grid { grid-template-columns: 2fr 1fr 1fr; }
   .footer-grid > div:last-child { grid-column: 1 / -1; }
-  .nav-actions { display: none; }
+  .nav-actions { display: flex; gap: 8px; }
 }
 
 @media (max-width: 767px) {
@@ -666,13 +685,30 @@ body > main > .section:not(.section-dark):not(.section-soft):not(.cta),
   .contact-form { grid-template-columns: 1fr; padding-bottom: 24px; }
   .contact-form input, .contact-form select, .contact-form textarea { font-size: 16px; }
   .field.full { grid-column: auto; }
-  .footer { padding-bottom: calc(40px + max(12px, env(safe-area-inset-bottom)) + 71px); }
+  .footer { padding-bottom: calc(56px + max(12px, env(safe-area-inset-bottom)) + 71px); }
   .footer-grid { grid-template-columns: 1fr 1fr; }
   .footer-grid > div:first-child, .footer-grid > div:last-child { grid-column: 1 / -1; }
   .footer-note { display: block; }
+  .footer a { min-height: 44px; display: inline-flex; align-items: center; }
   .page-hero { padding-top: 145px; }
+  .page-hero h1 { font-size: clamp(2.15rem, 9vw, 3.25rem); line-height: 1.02; }
+  h1:not(.hero-word) { font-size: clamp(2.15rem, 8.8vw, 3.15rem); }
+  h2 { font-size: clamp(1.65rem, 6.8vw, 2.35rem); }
   .site-header { height: 64px; }
   .nav-links { display: none !important; }
+  .nav-toggle { display: none !important; }
+  .nav-action { min-width: 44px; min-height: 44px; }
+  .header-search-popover {
+    position: fixed;
+    top: 64px;
+    left: 0;
+    right: 0;
+    width: 100%;
+    z-index: 55;
+    border-left: 0;
+    border-right: 0;
+    padding: 10px 16px;
+  }
   .mobile-menu {
     position: fixed;
     z-index: 70;
@@ -731,7 +767,7 @@ body > main > .section:not(.section-dark):not(.section-soft):not(.cta),
 }
 
 @media (max-width: 479px) {
-  h1 { font-size: 3.15rem; }
+  h1:not(.hero-word) { font-size: clamp(2.1rem, 8.5vw, 3rem); }
   .spec-grid, .visual-grid, .footer-grid { grid-template-columns: 1fr; }
   .visual:first-child, .footer-grid > div:first-child, .footer-grid > div:last-child { grid-column: auto; }
   .feature-copy { padding: 60px 24px; }

@@ -259,6 +259,40 @@ export default function Product() {
     img.src = url
   }
 
+  // Preload all 5 X1 interactive gallery images on mount so view switching has zero flash
+  useEffect(() => {
+    SYSTEM_GALLERY.forEach((item) => preloadGalleryUrl(item.image))
+  }, [])
+
+  // Scroll/step helper for explicit Previous & Next controls in "ONE SYSTEM. SIX DISTINCT EXPRESSIONS."
+  const stepX1Carousel = (delta) => {
+    const nextIdx = Math.max(0, Math.min(X1_VARIANTS.length - 1, activeIndex + delta))
+    if (nextIdx === activeIndex) return
+    setActiveIndex(nextIdx)
+    lastActiveIndexRef.current = nextIdx
+
+    const cards = trackRef.current?.children
+    const targetCard = cards?.[nextIdx]
+    const viewport = galleryViewportRef.current
+    if (!targetCard || !viewport) return
+
+    if (shouldUseStickyMotion && sectionRef.current && scrollRange > 0) {
+      const targetScrollLeft = Math.max(
+        0,
+        Math.min(
+          scrollRange,
+          targetCard.offsetLeft + targetCard.offsetWidth / 2 - viewport.clientWidth / 2
+        )
+      )
+      const progress = targetScrollLeft / scrollRange
+      const sectionTop = sectionRef.current.getBoundingClientRect().top + window.scrollY
+      window.scrollTo({ top: sectionTop + progress * scrollRange, behavior: 'smooth' })
+    } else {
+      const targetLeft = targetCard.offsetLeft - (viewport.clientWidth - targetCard.offsetWidth) / 2
+      viewport.scrollTo({ left: Math.max(0, targetLeft), behavior: 'smooth' })
+    }
+  }
+
   // Read ?q= query param on load/change and smoothly scroll to + highlight the matched bag
   useEffect(() => {
     const params = new URLSearchParams(location.search)
@@ -532,8 +566,30 @@ export default function Product() {
                 <p className="product-editorial-lede" style={{ marginTop: '24px' }}>Six interpretations of the <span className="x1-plain-prefix">X1</span> platform, each shaped around a different visual and functional character.</p>
               </header>
               <div className="x1-scroll-progress-ui">
-                <div className="x1-scroll-counter">
-                  <span>0{activeIndex + 1}</span> / 06
+                <div className="x1-scroll-ui-top">
+                  <div className="x1-scroll-counter">
+                    <span>0{activeIndex + 1}</span> / 06
+                  </div>
+                  <div className="x1-scroll-arrows" role="group" aria-label="Navigate X1 design series">
+                    <button
+                      type="button"
+                      className="x1-scroll-arrow-btn"
+                      aria-label="Previous X1 model"
+                      disabled={activeIndex === 0}
+                      onClick={() => stepX1Carousel(-1)}
+                    >
+                      &#8592;
+                    </button>
+                    <button
+                      type="button"
+                      className="x1-scroll-arrow-btn"
+                      aria-label="Next X1 model"
+                      disabled={activeIndex === X1_VARIANTS.length - 1}
+                      onClick={() => stepX1Carousel(1)}
+                    >
+                      &#8594;
+                    </button>
+                  </div>
                 </div>
                 <div className="x1-scroll-active-name">{formatProductName(activeVariant.name)}</div>
                 <div className="x1-scroll-progress-track">
@@ -653,37 +709,31 @@ export default function Product() {
           <div className="x1-system-viewer">
 
             <div className="x1-system-viewer__media">
-              <AnimatePresence mode="wait" initial={false}>
-                {(() => {
-                  const activeSystemItem =
-                    SYSTEM_GALLERY.find(
-                      (item) => item.id === activeGalleryItem
-                    ) ?? SYSTEM_GALLERY[0]
-                  
-                  return (
-                    <motion.img
-                      key={activeSystemItem.id}
-                      src={activeSystemItem.image}
-                      srcSet={activeSystemItem.srcSet}
-                      sizes="(max-width: 767px) 90vw, (max-width: 1099px) min(560px, 100%), 45vw"
-                      alt={activeSystemItem.alt}
-                      className="x1-system-viewer__image"
-                      width={1200}
-                      height={1490}
-                      loading="lazy"
-                      decoding="async"
-                      initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.99 }}
-                      animate={shouldReduceMotion ? { opacity: 1 } : { opacity: 1, scale: 1 }}
-                      exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.985 }}
-                      transition={{ 
-                        duration: shouldReduceMotion ? 0.15 : 0.24, 
-                        ease: shouldReduceMotion ? 'linear' : [0.22, 1, 0.36, 1] 
-                      }}
-                      onPointerEnter={() => preloadGalleryUrl(activeSystemItem.image)}
-                    />
-                  )
-                })()}
-              </AnimatePresence>
+              {SYSTEM_GALLERY.map((item) => {
+                const isActive = item.id === activeGalleryItem
+                return (
+                  <img
+                    key={item.id}
+                    src={item.image}
+                    srcSet={item.srcSet}
+                    sizes="(max-width: 767px) 90vw, (max-width: 1099px) min(560px, 100%), 45vw"
+                    alt={item.alt}
+                    loading="eager"
+                    decoding="async"
+                    aria-hidden={!isActive}
+                    className="x1-system-viewer__image"
+                    width={1200}
+                    height={1490}
+                    style={{
+                      position: 'absolute',
+                      inset: 0,
+                      opacity: isActive ? 1 : 0,
+                      pointerEvents: isActive ? 'auto' : 'none',
+                      transition: shouldReduceMotion ? 'none' : 'opacity 0.22s ease',
+                    }}
+                  />
+                )
+              })}
 
               {(() => {
                 const activeSystemItem =

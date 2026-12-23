@@ -1,6 +1,11 @@
-import { useEffect } from 'react'
-import { Link } from 'react-router-dom'
+import { useEffect, useState } from 'react'
 import { BagViewsCarousel } from '../components/BagViewsCarousel'
+import { useCart } from '../context/CartContext'
+import { adminStore, STORE_EVENT } from '../lib/adminStore.ts'
+
+import arcThumb from '../assets/replace arc.webp'
+import vectorThumb from '../assets/replace vector.webp'
+import ridgeThumb from '../assets/replace ridge.webp'
 
 import arcFront from '../assets/FONT VIEW.webp';
 import arcInterior from '../assets/INTERIER VIEW.webp';
@@ -79,7 +84,25 @@ const RIDGE_VIEWS = [
 
 
 export default function Features() {
+  const { dispatch } = useCart()
+  const [storeProducts, setStoreProducts] = useState(() => adminStore.getProductsSync())
+
   useEffect(() => {
+    // Preload all carousel images so view transitions never flash blank
+    ;[...ARC_VIEWS, ...VECTOR_VIEWS, ...RIDGE_VIEWS].forEach((view) => {
+      const img = new Image()
+      img.src = view.src
+    })
+
+    let cancelled = false
+    const syncProducts = () => {
+      adminStore.getProducts().then((list) => {
+        if (!cancelled) setStoreProducts(list)
+      }).catch(() => {})
+    }
+    syncProducts()
+    window.addEventListener(STORE_EVENT, syncProducts)
+
     const io = new IntersectionObserver(
       (entries) => entries.forEach(e => {
         if (e.isIntersecting) { e.target.classList.add('visible'); io.unobserve(e.target) }
@@ -87,8 +110,34 @@ export default function Features() {
       { threshold: 0.12 }
     )
     document.querySelectorAll('.reveal').forEach(el => io.observe(el))
-    return () => io.disconnect()
+
+    return () => {
+      cancelled = true
+      window.removeEventListener(STORE_EVENT, syncProducts)
+      io.disconnect()
+    }
   }, [])
+
+  const getProductInfo = (id, fallbackPrice) => {
+    const matched = storeProducts.find((p) => p.id === id)
+    if (!matched) return { price: fallbackPrice, outOfStock: false }
+    return {
+      price: matched.price,
+      outOfStock: matched.status === 'out_of_stock' || matched.stock <= 0,
+    }
+  }
+
+  const handleAddBag = (id, name, variant, price, img) => {
+    dispatch({
+      type: 'ADD_ITEM',
+      payload: { id: name, name, variant, price, img },
+    })
+    dispatch({ type: 'TOGGLE_PANEL', payload: true })
+  }
+
+  const arcInfo = getProductInfo('arc', 3999)
+  const vectorInfo = getProductInfo('vector', 5499)
+  const ridgeInfo = getProductInfo('ridge', 6299)
 
   return (
     <main>
@@ -106,13 +155,35 @@ export default function Features() {
       {/* ─── Feature Rows ─── */}
       <section>
         <section id="nomad-arc" key="carousel-arc" style={{ background: '#EBE5D9', borderBottom: '1px solid rgba(0,0,0,0.05)', padding: '60px 20px' }}>
-          <BagViewsCarousel views={ARC_VIEWS} autoplay={true} colors={{ name: "#171614", designation: "#555", testimony: "#333", arrowBackground: "rgba(0,0,0,0.05)", arrowForeground: "#171614", arrowHoverBackground: "rgba(0,0,0,0.1)" }} />
+          <BagViewsCarousel
+            views={ARC_VIEWS}
+            autoplay={true}
+            addPrice={arcInfo.price}
+            outOfStock={arcInfo.outOfStock}
+            onAddToManifest={() => handleAddBag('arc', 'NOMAD ARC', 'Sandstone', arcInfo.price, arcThumb)}
+            colors={{ name: "#171614", designation: "#555", testimony: "#333", arrowBackground: "rgba(0,0,0,0.05)", arrowForeground: "#171614", arrowHoverBackground: "rgba(0,0,0,0.1)" }}
+          />
         </section>
         <section id="nomad-vector" key="carousel-vector" style={{ background: '#1F2630', borderBottom: '1px solid rgba(255,255,255,0.05)', padding: '60px 20px' }}>
-          <BagViewsCarousel views={VECTOR_VIEWS} reverse={true} autoplay={true} colors={{ name: "#fff", designation: "#9BA5B5", testimony: "#e1e1e1", arrowBackground: "rgba(255,255,255,0.1)", arrowForeground: "#fff", arrowHoverBackground: "rgba(255,255,255,0.2)" }} />
+          <BagViewsCarousel
+            views={VECTOR_VIEWS}
+            reverse={true}
+            autoplay={true}
+            addPrice={vectorInfo.price}
+            outOfStock={vectorInfo.outOfStock}
+            onAddToManifest={() => handleAddBag('vector', 'NOMAD VECTOR', 'Midnight', vectorInfo.price, vectorThumb)}
+            colors={{ name: "#fff", designation: "#9BA5B5", testimony: "#e1e1e1", arrowBackground: "rgba(255,255,255,0.1)", arrowForeground: "#fff", arrowHoverBackground: "rgba(255,255,255,0.2)" }}
+          />
         </section>
         <section id="nomad-ridge" key="carousel-ridge" style={{ background: '#4A5445', borderBottom: '1px solid rgba(255,255,255,0.05)', padding: '60px 20px' }}>
-          <BagViewsCarousel views={RIDGE_VIEWS} autoplay={true} colors={{ name: "#fff", designation: "#9AA894", testimony: "#e1e1e1", arrowBackground: "rgba(255,255,255,0.1)", arrowForeground: "#fff", arrowHoverBackground: "rgba(255,255,255,0.2)" }} />
+          <BagViewsCarousel
+            views={RIDGE_VIEWS}
+            autoplay={true}
+            addPrice={ridgeInfo.price}
+            outOfStock={ridgeInfo.outOfStock}
+            onAddToManifest={() => handleAddBag('ridge', 'NOMAD RIDGE', 'Moss', ridgeInfo.price, ridgeThumb)}
+            colors={{ name: "#fff", designation: "#9AA894", testimony: "#e1e1e1", arrowBackground: "rgba(255,255,255,0.1)", arrowForeground: "#fff", arrowHoverBackground: "rgba(255,255,255,0.2)" }}
+          />
         </section>
       </section>
 

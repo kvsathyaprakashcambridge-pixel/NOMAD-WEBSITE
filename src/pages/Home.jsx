@@ -142,7 +142,6 @@ const GALLERY_IMAGES = [
 
 export default function Home() {
   const [activeImg, setActiveImg] = useState(0)
-  const [changing, setChanging] = useState(false)
   const [selectedFeatureIndex, setSelectedFeatureIndex] = useState(0)
   const [hoveredFeatureIndex, setHoveredFeatureIndex] = useState(null)
   
@@ -209,6 +208,14 @@ export default function Home() {
     visible: { opacity: 1, x: `calc(-50% + 15px)`, y: 13, scale: 1.180, filter: 'blur(0px)', transition: { delay: 0.32 * tScale, duration: 0.45 * tScale, ease: [0.16, 1, 0.3, 1] } }
   };
 
+  /* Preload Product Focus view-switcher images (Front / Back / Interior) */
+  useEffect(() => {
+    GALLERY_IMAGES.forEach((item) => {
+      const img = new Image()
+      img.src = item.src
+    })
+  }, [])
+
   /* Reveal observer */
   useEffect(() => {
     const io = new IntersectionObserver(
@@ -222,12 +229,8 @@ export default function Home() {
   }, [])
 
   const handleDot = (i) => {
-    if (i === activeImg || changing) return
-    setChanging(true)
-    setTimeout(() => {
-      setActiveImg(i)
-      setChanging(false)
-    }, 140)
+    if (i === activeImg) return
+    setActiveImg(i)
   }
 
   return (
@@ -237,21 +240,21 @@ export default function Home() {
         <div className="container editorial-hero-inner">
           <div className="editorial-copy">
             <div className="editorial-intro">
-              <motion.p className="eyebrow" initial="hidden" animate="visible" variants={labelVariants}>NOMAD <span className="x1-normal">X1</span> / 01</motion.p>
-              <motion.h1 initial="hidden" animate="visible" variants={headingVariants}>Built for wherever<br />life takes you.</motion.h1>
+              <motion.p className="eyebrow" initial={false} animate="visible" variants={labelVariants}>NOMAD <span className="x1-normal">X1</span> / 01</motion.p>
+              <motion.h1 initial={false} animate="visible" variants={headingVariants}>Built for wherever<br />life takes you.</motion.h1>
             </div>
-            <motion.p className="editorial-description" initial="hidden" animate="visible" variants={pVariants}>
+            <motion.p className="editorial-description" initial={false} animate="visible" variants={pVariants}>
               A modular smart backpack built for work, travel, technology, and everyday movement.
             </motion.p>
           </div>
-          <motion.div className="hero-word" aria-hidden="true" initial="hidden" animate="visible" variants={wordVariants}>NOMAD</motion.div>
+          <motion.div className="hero-word" aria-hidden="true" initial={false} animate="visible" variants={wordVariants}>NOMAD</motion.div>
           <div className="hero-product">
             <motion.img
               className="hero-bag-image"
               src={heroFull}
               alt="Black NOMAD X1 modular backpack shown from the front"
               fetchPriority="high"
-              initial="hidden" animate="visible" variants={bagVariants}
+              initial={false} animate="visible" variants={bagVariants}
             />
           </div>
         </div>
@@ -398,12 +401,18 @@ export default function Home() {
             <div className="product-focus-gallery">
               <div className="product-focus-image-shell">
                 <span className="product-focus-code"><span className="x1-normal">X1</span> / OBSIDIAN</span>
-                <img
-                  id="product-focus-image"
-                  src={GALLERY_IMAGES[activeImg].src}
-                  alt={GALLERY_IMAGES[activeImg].alt}
-                  className={changing ? 'is-changing' : ''}
-                />
+                {GALLERY_IMAGES.map((img, i) => (
+                  <img
+                    key={img.label}
+                    id={i === activeImg ? 'product-focus-image' : undefined}
+                    src={img.src}
+                    alt={img.alt}
+                    loading="eager"
+                    decoding="async"
+                    aria-hidden={activeImg !== i}
+                    className={`product-focus-slide${activeImg === i ? ' is-active' : ''}`}
+                  />
+                ))}
               </div>
               <div className="product-focus-gallery-footer">
                 <div className="product-focus-dots" role="group" aria-label="Choose a NOMAD X1 product view">
@@ -415,7 +424,9 @@ export default function Home() {
                       aria-pressed={activeImg === i}
                       aria-label={`Show ${img.label}`}
                       onClick={() => handleDot(i)}
-                    />
+                    >
+                      <span className="product-focus-dot-bar" aria-hidden="true" />
+                    </button>
                   ))}
                 </div>
                 <span id="product-focus-view-label" aria-live="polite">
