@@ -193,7 +193,7 @@ export const BagViewsCarousel = ({
             animate="animate"
             transition={{ duration: 0.28, ease: "easeInOut" }}
           >
-            <h3 className="name" style={{ color: colorName, fontSize: fontSizeName, fontFamily: "'BBH Bartle', sans-serif" }}>
+            <h3 className="name" style={{ color: colorName, fontSize: fontSizeName, fontFamily: "'Syne', sans-serif", fontWeight: 700 }}>
               {activeView.name}
             </h3>
             <p className="designation" style={{ color: colorDesignation, fontSize: fontSizeDesignation, letterSpacing: '.15em', textTransform: 'uppercase', marginBottom: '1.5rem', fontWeight: 600 }}>

@@ -121,20 +121,20 @@ export default function Story() {
               
               <div className="friction-note" style={{ position: 'relative', paddingLeft: '40px' }}>
                 <div style={{ position: 'absolute', left: '-5px', top: '6px', width: '9px', height: '9px', borderRadius: '50%', backgroundColor: '#E26D3F' }}></div>
-                <time style={{ display: 'block', color: '#F3EFE5', fontSize: '12px', fontWeight: 700, letterSpacing: '0.08em', marginBottom: '16px', opacity: 0.9 }}>7:12 AM</time>
-                <p style={{ color: 'rgba(243, 239, 229, 0.7)', fontSize: '13px', lineHeight: 1.8, margin: 0, fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace', textTransform: 'lowercase', letterSpacing: '0.05em', maxWidth: '580px' }}>— laptop charger tangled with earphones, both stuck under a textbook i didn't need until noon.</p>
+                <time style={{ display: 'block', color: '#F3EFE5', fontSize: '12px', fontWeight: 700, letterSpacing: '0.08em', marginBottom: '16px', opacity: 0.9, fontFamily: "'Manrope', 'Inter', sans-serif", fontVariantNumeric: 'tabular-nums' }}>7:12 AM</time>
+                <p style={{ color: 'rgba(243, 239, 229, 0.7)', fontSize: '14px', lineHeight: 1.75, margin: 0, fontFamily: "'Manrope', 'Inter', sans-serif", letterSpacing: '0.01em', maxWidth: '580px' }}>— laptop charger tangled with earphones, both stuck under a textbook i didn't need until noon.</p>
               </div>
 
               <div className="friction-note" style={{ position: 'relative', paddingLeft: '40px' }}>
                 <div style={{ position: 'absolute', left: '-5px', top: '6px', width: '9px', height: '9px', borderRadius: '50%', backgroundColor: '#E26D3F' }}></div>
-                <time style={{ display: 'block', color: '#F3EFE5', fontSize: '12px', fontWeight: 700, letterSpacing: '0.08em', marginBottom: '16px', opacity: 0.9 }}>2:45 PM</time>
-                <p style={{ color: 'rgba(243, 239, 229, 0.7)', fontSize: '13px', lineHeight: 1.8, margin: 0, fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace', textTransform: 'lowercase', letterSpacing: '0.05em', maxWidth: '580px' }}>— a strap slipping off one shoulder mid-run for a bus, everything shifting to one side.</p>
+                <time style={{ display: 'block', color: '#F3EFE5', fontSize: '12px', fontWeight: 700, letterSpacing: '0.08em', marginBottom: '16px', opacity: 0.9, fontFamily: "'Manrope', 'Inter', sans-serif", fontVariantNumeric: 'tabular-nums' }}>2:45 PM</time>
+                <p style={{ color: 'rgba(243, 239, 229, 0.7)', fontSize: '14px', lineHeight: 1.75, margin: 0, fontFamily: "'Manrope', 'Inter', sans-serif", letterSpacing: '0.01em', maxWidth: '580px' }}>— a strap slipping off one shoulder mid-run for a bus, everything shifting to one side.</p>
               </div>
 
               <div className="friction-note" style={{ position: 'relative', paddingLeft: '40px' }}>
                 <div style={{ position: 'absolute', left: '-5px', top: '6px', width: '9px', height: '9px', borderRadius: '50%', backgroundColor: '#E26D3F' }}></div>
-                <time style={{ display: 'block', color: '#F3EFE5', fontSize: '12px', fontWeight: 700, letterSpacing: '0.08em', marginBottom: '16px', opacity: 0.9 }}>11:30 PM</time>
-                <p style={{ color: 'rgba(243, 239, 229, 0.7)', fontSize: '13px', lineHeight: 1.8, margin: 0, fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace', textTransform: 'lowercase', letterSpacing: '0.05em', maxWidth: '580px' }}>— emptying the whole bag onto the floor to find one usb cable.</p>
+                <time style={{ display: 'block', color: '#F3EFE5', fontSize: '12px', fontWeight: 700, letterSpacing: '0.08em', marginBottom: '16px', opacity: 0.9, fontFamily: "'Manrope', 'Inter', sans-serif", fontVariantNumeric: 'tabular-nums' }}>11:30 PM</time>
+                <p style={{ color: 'rgba(243, 239, 229, 0.7)', fontSize: '14px', lineHeight: 1.75, margin: 0, fontFamily: "'Manrope', 'Inter', sans-serif", letterSpacing: '0.01em', maxWidth: '580px' }}>— emptying the whole bag onto the floor to find one usb cable.</p>
               </div>
 
             </div>

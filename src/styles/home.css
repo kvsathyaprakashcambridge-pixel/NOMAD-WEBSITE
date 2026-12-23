@@ -282,7 +282,9 @@
   margin-top: 0 !important;
 }
 .feature-panel-num {
-  font-weight: 700;
+  font-family: 'Manrope', 'Inter', sans-serif;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
   font-size: 0.95rem;
   color: var(--brand-red);
   margin-bottom: 4px;
@@ -577,7 +579,11 @@
   color: var(--ink);
 }
 .product-focus-price {
-  font: 600 2rem/1 'Syne', Arial, sans-serif;
+  font-family: 'Manrope', 'Inter', sans-serif;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  font-size: 2rem;
+  line-height: 1;
   color: var(--ink);
   margin-bottom: 28px;
 }
@@ -763,7 +769,7 @@
   line-height: 1.5;
 }
 .x1-plain-prefix {
-  font-family: Inter, Arial, Helvetica, sans-serif;
+  font-family: 'Manrope', 'Inter', sans-serif;
   font-weight: 700;
   letter-spacing: normal;
 }
@@ -891,7 +897,7 @@
 .best-seller-info h2, .best-seller-info h3 {
   font-size: 1.05rem;
   margin: 0 0 3px;
-  font-family: 'Syne', sans-serif;
+  font-family: 'Manrope', 'Inter', sans-serif;
   font-weight: 700;
   color: var(--ink);
 }
@@ -908,7 +914,11 @@
   flex-shrink: 0;
 }
 .best-seller-buy strong {
-  font: 700 1rem/1 'Syne', sans-serif;
+  font-family: 'Manrope', 'Inter', sans-serif;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  font-size: 1rem;
+  line-height: 1;
   color: var(--ink);
 }
 .best-seller-buy button {
@@ -1237,8 +1247,9 @@
 }
 
 .config-mode-num {
-  font-family: 'Syne', Arial, sans-serif;
-  font-weight: 700;
+  font-family: 'Manrope', 'Inter', sans-serif;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
   color: var(--muted);
   transition: color 0.2s;
   width: 24px;
@@ -1808,18 +1819,20 @@
   color: var(--text-primary);
 }
 .x1-scroll-counter {
-  font-family: var(--font-display, "Syne");
-  font-weight: 700;
+  font-family: 'Manrope', 'Inter', sans-serif;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
   font-size: 1.1rem;
   color: var(--orange);
 }
 .x1-scroll-counter span {
   font-size: 2rem;
+  font-weight: 700;
   color: var(--text-primary);
 }
 .x1-scroll-active-name {
-  font-family: var(--font-display, "Syne");
-  font-size: 1.5rem;
+  font-family: 'Manrope', 'Inter', sans-serif;
+  font-size: 1.35rem;
   font-weight: 700;
   letter-spacing: -0.02em;
 }
@@ -1878,10 +1891,10 @@
 }
 
 .x1-plain-prefix {
-  font-family: Arial, Helvetica, sans-serif !important;
+  font-family: 'Manrope', 'Inter', sans-serif;
   font-style: normal;
   font-weight: 700;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.02em;
   line-height: inherit;
 }
 
@@ -2602,7 +2615,7 @@
   margin-top: 64px;
 }
 
-/* Restrained left-right edge gradients only — centre stays clean */
+/* Left-side and subtle edge gradient scrim — high contrast without covering the face */
 .story-founder-visual::after {
   content: '';
   position: absolute;
@@ -2612,10 +2625,17 @@
   background:
     linear-gradient(
       90deg,
-      rgba(7, 8, 8, 0.26) 0%,
-      transparent 27%,
+      rgba(7, 8, 8, 0.74) 0%,
+      rgba(7, 8, 8, 0.44) 32%,
+      rgba(7, 8, 8, 0.06) 56%,
+      rgba(7, 8, 8, 0.30) 100%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(7, 8, 8, 0.24) 0%,
+      transparent 28%,
       transparent 72%,
-      rgba(7, 8, 8, 0.22) 100%
+      rgba(7, 8, 8, 0.46) 100%
     );
 }
 
@@ -2627,26 +2647,26 @@
 
 .story-founder-visual__label {
   position: absolute;
-  z-index: 2;
-  top: clamp(191px, calc(4vw + 167px), 221px);
-  left: clamp(197px, calc(6vw + 173px), 261px);
+  z-index: 3;
+  top: clamp(56px, 7.5vw, 126px);
+  left: clamp(28px, 6vw, 88px);
   margin: 0;
-  color: var(--orange, #c55d2d);
-  font-size: 16.8px;
+  color: #ef8b5b;
+  font-size: clamp(12px, 1vw, 14px);
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  font-family: 'Manrope', Arial, sans-serif;
-  text-shadow: 0 1px 6px rgba(0,0,0,0.55);
+  font-family: 'Manrope', 'Inter', sans-serif;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.75);
 }
 /* ── Annotation overlay container ── */
 .story-founder-visual__annotations {
   position: absolute;
   inset: 0;
-  z-index: 2;
+  z-index: 3;
   pointer-events: none;
   color: #f4f1ea;
-  font-family: 'Manrope', Arial, sans-serif;
+  font-family: 'Manrope', 'Inter', sans-serif;
 }
 
 /* ── Upper-left: origin block ── */
@@ -2716,12 +2736,12 @@
   margin-bottom: 2px;
 }
 
-/* ── Right-centre: editorial statement ── */
+/* ── Left-column editorial statement — stays clear of the founder portrait ── */
 .story-founder-visual__statement {
   position: absolute;
-  left: clamp(18px, calc(6vw - 6px), 82px);
-  top: clamp(185px, calc(15vw + 45px), 265px);
-  width: min(80vw, 980px);
+  left: clamp(28px, 6vw, 88px);
+  top: clamp(92px, 11vw, 174px);
+  max-width: clamp(230px, 32vw, 450px);
   text-align: left;
   animation: sfv-fade-up 0.35s var(--ease, cubic-bezier(.2,.7,.2,1)) 0.15s both;
 }
@@ -2729,12 +2749,12 @@
 .story-founder-visual__statement strong {
   display: block;
   color: #f4f1ea;
-  font-size: clamp(53.9px, 5.88vw, 93.1px);
-  line-height: 0.95;
+  font-size: clamp(28px, 3.6vw, 54px);
+  line-height: 0.98;
   letter-spacing: -0.04em;
-  font-family: 'Syne', Arial, sans-serif;
+  font-family: 'Syne', sans-serif;
   font-weight: 800;
-  text-shadow: 0 1px 10px rgba(0,0,0,0.45);
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.55);
 }
 
 /* ── Lower-right: routine index ── */

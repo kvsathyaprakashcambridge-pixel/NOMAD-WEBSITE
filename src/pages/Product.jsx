@@ -196,13 +196,7 @@ const SYSTEM_GALLERY = [
 ]
 
 function formatProductName(name) {
-  return (
-    <span className="x1-product-name">
-      {name.split(/(X1)/g).map((part, i) => 
-        part === 'X1' ? <span key={i} style={{ fontFamily: 'Manrope, Arial, sans-serif' }}>X1</span> : <span key={i} className="x1-product-name-rest">{part}</span>
-      )}
-    </span>
-  )
+  return <span className="x1-product-name">{name}</span>
 }
 
 export default function Product() {
