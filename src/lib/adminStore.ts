@@ -1,11 +1,14 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 
 export type OrderStatus = 'Processing' | 'Packed' | 'Shipped' | 'Delivered' | 'Cancelled'
+export type OrderTimelineStage = 'Placed' | OrderStatus
+export type OrderStatusHistory = Partial<Record<OrderTimelineStage, string>>
 export type ProductStatus = 'active' | 'out_of_stock'
 export type StorageMode = 'demo' | 'supabase'
 
 export interface OrderItem {
   id: string
+  slug?: string
   name: string
   variant: string
   quantity: number
@@ -37,6 +40,8 @@ export interface AdminOrder {
   promoCode: string | null
   grandTotal: number
   status: OrderStatus
+  statusHistory?: OrderStatusHistory
+  cancelReason?: string
 }
 
 export interface AdminProduct {
@@ -79,7 +84,18 @@ const STORAGE_KEYS = {
   promos: 'nomad_promos',
   messages: 'nomad_messages',
   session: 'nomad_admin_session',
+  userOrderIds: 'nomad_my_order_ids',
+  legacyCleaned: 'nomad_legacy_seed_cleaned_v1',
 } as const
+
+const LEGACY_SEED_ORDER_IDS = new Set([
+  'NMD-2026-1041',
+  'NMD-2026-1042',
+  'NMD-2026-1043',
+  'NMD-2026-1044',
+])
+
+const LEGACY_SEED_MESSAGE_IDS = new Set(['msg-101', 'msg-102'])
 
 export const AUTH_EVENT = 'nomad-admin-auth-change'
 export const STORE_EVENT = 'nomad-admin-store-change'
@@ -145,129 +161,48 @@ const SEED_PROMOS: AdminPromo[] = [
   },
 ]
 
-const SEED_ORDERS: AdminOrder[] = [
-  {
-    orderId: 'NMD-2026-1044',
-    transactionRef: 'TXN-9K4M2P7Q',
-    placedAt: '23 Dec 2026, 11:20 am',
-    createdAt: '2026-12-23T05:50:00.000Z',
-    paymentMethod: 'Cash on Delivery (Pay at delivery)',
-    shipping: {
-      fullName: 'Meera Kulkarni',
-      email: 'meera.kulkarni@example.in',
-      phone: '9820411290',
-      address: '14 Lane 6, Koregaon Park',
-      city: 'Pune',
-      state: 'Maharashtra',
-      pinCode: '411001',
-    },
-    items: [
-      { id: 'NOMAD ARC', name: 'NOMAD ARC', variant: 'Sandstone', quantity: 2, unitPrice: 3999, lineTotal: 7998 },
-    ],
-    subtotal: 7998,
-    discount: 0,
-    promoCode: null,
-    grandTotal: 7998,
-    status: 'Processing',
-  },
-  {
-    orderId: 'NMD-2026-1043',
-    transactionRef: 'TXN-5H8R3L1N',
-    placedAt: '22 Dec 2026, 4:05 pm',
-    createdAt: '2026-12-22T10:35:00.000Z',
-    paymentMethod: 'Netbanking (HDFC Bank)',
-    shipping: {
-      fullName: 'Kabir Verma',
-      email: 'kabir.verma@studio.in',
-      phone: '9811245780',
-      address: 'B-42 Greater Kailash I',
-      city: 'New Delhi',
-      state: 'Delhi',
-      pinCode: '110048',
-    },
-    items: [
-      { id: 'NOMAD RIDGE', name: 'NOMAD RIDGE', variant: 'Moss', quantity: 1, unitPrice: 6299, lineTotal: 6299 },
-    ],
-    subtotal: 6299,
-    discount: 0,
-    promoCode: null,
-    grandTotal: 6299,
-    status: 'Packed',
-  },
-  {
-    orderId: 'NMD-2026-1042',
-    transactionRef: 'TXN-7V2W9C4X',
-    placedAt: '21 Dec 2026, 1:42 pm',
-    createdAt: '2026-12-21T08:12:00.000Z',
-    paymentMethod: 'Card (•••• 4821)',
-    shipping: {
-      fullName: 'Diya Nair',
-      email: 'diya.nair@techmail.in',
-      phone: '9945033812',
-      address: '28 12th Main Road, Indiranagar',
-      city: 'Bengaluru',
-      state: 'Karnataka',
-      pinCode: '560038',
-    },
-    items: [
-      { id: 'NOMAD VECTOR', name: 'NOMAD VECTOR', variant: 'Midnight', quantity: 1, unitPrice: 5499, lineTotal: 5499 },
-    ],
-    subtotal: 5499,
-    discount: 0,
-    promoCode: null,
-    grandTotal: 5499,
-    status: 'Shipped',
-  },
-  {
-    orderId: 'NMD-2026-1041',
-    transactionRef: 'TXN-3D6J8T2B',
-    placedAt: '19 Dec 2026, 6:18 pm',
-    createdAt: '2026-12-19T12:48:00.000Z',
-    paymentMethod: 'UPI (Google Pay · aarav@okaxis)',
-    shipping: {
-      fullName: 'Aarav Sharma',
-      email: 'aarav.sharma@example.com',
-      phone: '9876543210',
-      address: '402 Sea Breeze, Bandra West',
-      city: 'Mumbai',
-      state: 'Maharashtra',
-      pinCode: '400050',
-    },
-    items: [
-      { id: 'NOMAD X1', name: 'NOMAD X1', variant: 'Obsidian Black', quantity: 1, unitPrice: 8999, lineTotal: 8999 },
-    ],
-    subtotal: 8999,
-    discount: 900,
-    promoCode: 'NOMAD10',
-    grandTotal: 8099,
-    status: 'Delivered',
-  },
-]
-
-const SEED_MESSAGES: AdminMessage[] = [
-  {
-    id: 'msg-101',
-    name: 'Rohan Mehta',
-    email: 'rohan@mehtastudio.in',
-    topic: 'Product question',
-    message: 'Does the NOMAD VECTOR laptop sleeve accommodate a 16-inch MacBook Pro along with a compact USB-C GaN charger?',
-    resolved: false,
-    createdAt: '2026-12-23T06:45:00.000Z',
-  },
-  {
-    id: 'msg-102',
-    name: 'Ananya Iyer',
-    email: 'ananya.iyer@designlab.co',
-    topic: 'Order & shipping support',
-    message: 'Checking estimated dispatch timelines for Indiranagar, Bengaluru deliveries ahead of the weekend.',
-    resolved: true,
-    createdAt: '2026-12-21T11:15:00.000Z',
-  },
-]
-
 // ─── LocalStorage Helpers ─────────────────────────────────────────────────────
+function cleanupLegacySeedsOnce() {
+  try {
+    if (localStorage.getItem(STORAGE_KEYS.legacyCleaned) === '1') return
+
+    const rawOrders = localStorage.getItem(STORAGE_KEYS.orders)
+    if (rawOrders !== null) {
+      const parsedOrders = JSON.parse(rawOrders)
+      if (Array.isArray(parsedOrders)) {
+        const cleanedOrders = parsedOrders.filter(
+          (o: AdminOrder) => !LEGACY_SEED_ORDER_IDS.has(o?.orderId)
+        )
+        if (cleanedOrders.length !== parsedOrders.length) {
+          localStorage.setItem(STORAGE_KEYS.orders, JSON.stringify(cleanedOrders))
+        }
+      }
+    }
+
+    const rawMessages = localStorage.getItem(STORAGE_KEYS.messages)
+    if (rawMessages !== null) {
+      const parsedMessages = JSON.parse(rawMessages)
+      if (Array.isArray(parsedMessages)) {
+        const cleanedMessages = parsedMessages.filter(
+          (m: AdminMessage) => !LEGACY_SEED_MESSAGE_IDS.has(m?.id)
+        )
+        if (cleanedMessages.length !== parsedMessages.length) {
+          localStorage.setItem(STORAGE_KEYS.messages, JSON.stringify(cleanedMessages))
+        }
+      }
+    }
+
+    localStorage.setItem(STORAGE_KEYS.legacyCleaned, '1')
+  } catch {
+    // ignore storage cleanup errors
+  }
+}
+
 function readOrSeed<T>(key: string, seed: T[]): T[] {
   try {
+    if (key === STORAGE_KEYS.orders || key === STORAGE_KEYS.messages) {
+      cleanupLegacySeedsOnce()
+    }
     const raw = localStorage.getItem(key)
     if (raw === null) {
       localStorage.setItem(key, JSON.stringify(seed))
@@ -326,10 +261,11 @@ function readProductsOrMergeSeed(): AdminProduct[] {
 
 export function ensureDemoSeeded() {
   if (isSupabaseMode()) return
-  readOrSeed(STORAGE_KEYS.orders, SEED_ORDERS)
+  cleanupLegacySeedsOnce()
+  readOrSeed(STORAGE_KEYS.orders, [])
   readProductsOrMergeSeed()
   readOrSeed(STORAGE_KEYS.promos, SEED_PROMOS)
-  readOrSeed(STORAGE_KEYS.messages, SEED_MESSAGES)
+  readOrSeed(STORAGE_KEYS.messages, [])
 }
 
 // Synchronous helper for storefront UI (products / auth)
@@ -428,6 +364,54 @@ export async function signOutAdmin(): Promise<void> {
 }
 
 // ─── Orders ───────────────────────────────────────────────────────────────────
+export function formatTrackingTimestamp(input?: string | number | Date): string {
+  try {
+    const date = input ? new Date(input) : new Date()
+    if (Number.isNaN(date.getTime())) {
+      return new Date().toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })
+    }
+    return date.toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })
+  } catch {
+    return ''
+  }
+}
+
+export function normalizeOrderHistory(order: AdminOrder): OrderStatusHistory {
+  const placedFallback = order.placedAt || formatTrackingTimestamp(order.createdAt)
+  const history: OrderStatusHistory = {
+    ...(order.statusHistory || {}),
+  }
+  if (!history.Placed) history.Placed = placedFallback
+  if (!history.Processing) history.Processing = history.Placed
+  if (order.status !== 'Processing' && !history[order.status]) {
+    history[order.status] = placedFallback
+  }
+  return history
+}
+
+function mapSupabaseOrderRow(row: any): AdminOrder {
+  const mapped: AdminOrder = {
+    orderId: row.order_id,
+    transactionRef: row.transaction_ref,
+    placedAt: row.placed_at || formatTrackingTimestamp(row.created_at),
+    createdAt: row.created_at,
+    paymentMethod: row.payment_method,
+    shipping: row.shipping_address,
+    items: row.items || [],
+    subtotal: row.subtotal,
+    discount: row.discount,
+    promoCode: row.promo_code,
+    grandTotal: row.grand_total,
+    status: row.status,
+    statusHistory: row.status_history || undefined,
+    cancelReason: row.cancel_reason || undefined,
+  }
+  return {
+    ...mapped,
+    statusHistory: normalizeOrderHistory(mapped),
+  }
+}
+
 export async function getOrders(): Promise<AdminOrder[]> {
   if (supabaseClient) {
     const { data, error } = await supabaseClient
@@ -435,35 +419,146 @@ export async function getOrders(): Promise<AdminOrder[]> {
       .select('*')
       .order('created_at', { ascending: false })
     if (error) throw new Error(error.message)
-    return (data || []).map((row) => ({
-      orderId: row.order_id,
-      transactionRef: row.transaction_ref,
-      placedAt: row.placed_at || new Date(row.created_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }),
-      createdAt: row.created_at,
-      paymentMethod: row.payment_method,
-      shipping: row.shipping_address,
-      items: row.items || [],
-      subtotal: row.subtotal,
-      discount: row.discount,
-      promoCode: row.promo_code,
-      grandTotal: row.grand_total,
-      status: row.status,
-    }))
+    return (data || []).map(mapSupabaseOrderRow)
   }
-  return readOrSeed<AdminOrder>(STORAGE_KEYS.orders, SEED_ORDERS)
+  return readOrSeed<AdminOrder>(STORAGE_KEYS.orders, []).map((order) => ({
+    ...order,
+    statusHistory: normalizeOrderHistory(order),
+  }))
+}
+
+export async function getOrderById(orderId: string): Promise<AdminOrder | null> {
+  const cleanId = orderId.trim()
+  if (!cleanId) return null
+
+  if (supabaseClient) {
+    const { data, error } = await supabaseClient
+      .from('orders')
+      .select('*')
+      .ilike('order_id', cleanId)
+      .limit(1)
+    if (error) throw new Error(error.message)
+    if (!data || data.length === 0) return null
+    return mapSupabaseOrderRow(data[0])
+  }
+
+  const normalized = cleanId.toUpperCase()
+  const orders = await getOrders()
+  return orders.find((o) => o.orderId?.toUpperCase() === normalized) || null
+}
+
+export async function findOrdersByQuery(rawQuery: string): Promise<AdminOrder[]> {
+  const clean = rawQuery.trim()
+  if (!clean) return []
+
+  if (supabaseClient) {
+    const isEmail = clean.includes('@')
+    const queryBuilder = supabaseClient
+      .from('orders')
+      .select('*')
+      .order('created_at', { ascending: false })
+
+    const { data, error } = isEmail
+      ? await queryBuilder.ilike('customer_email', clean)
+      : await queryBuilder.ilike('order_id', clean)
+
+    if (error) throw new Error(error.message)
+    return (data || []).map(mapSupabaseOrderRow)
+  }
+
+  const orders = await getOrders()
+  const lower = clean.toLowerCase()
+  const upper = clean.toUpperCase()
+  return orders
+    .filter((o) => {
+      const idMatch = o.orderId?.trim().toUpperCase() === upper
+      const emailMatch = o.shipping?.email?.trim().toLowerCase() === lower
+      return Boolean(idMatch || emailMatch)
+    })
+    .sort((a, b) => Date.parse(b.createdAt || '') - Date.parse(a.createdAt || ''))
+}
+
+export function recordUserOrderId(orderId: string) {
+  const cleanId = orderId.trim()
+  if (!cleanId) return
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.userOrderIds)
+    const existing: string[] = raw ? JSON.parse(raw) : []
+    const list = Array.isArray(existing) ? existing : []
+    const deduped = [cleanId, ...list.filter((id) => id.toUpperCase() !== cleanId.toUpperCase())].slice(0, 20)
+    localStorage.setItem(STORAGE_KEYS.userOrderIds, JSON.stringify(deduped))
+    window.dispatchEvent(new CustomEvent(STORE_EVENT, { detail: { key: 'userOrderIds' } }))
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export async function getUserRecentOrders(): Promise<AdminOrder[]> {
+  let savedIds: string[] = []
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.userOrderIds)
+    const parsed = raw ? JSON.parse(raw) : []
+    if (Array.isArray(parsed)) savedIds = parsed.filter((x) => typeof x === 'string' && x.trim())
+  } catch {
+    savedIds = []
+  }
+
+  if (supabaseClient) {
+    if (savedIds.length === 0) return []
+    const { data, error } = await supabaseClient
+      .from('orders')
+      .select('*')
+      .in('order_id', savedIds)
+      .order('created_at', { ascending: false })
+    if (error) return []
+    return (data || []).map(mapSupabaseOrderRow)
+  }
+
+  const allOrders = await getOrders()
+  if (savedIds.length === 0) {
+    // Existing real locally placed orders before nomad_my_order_ids tracking was added
+    return allOrders.slice(0, 10)
+  }
+  const byUpper = new Map(allOrders.map((o) => [o.orderId.toUpperCase(), o]))
+  const matched: AdminOrder[] = []
+  for (const id of savedIds) {
+    const found = byUpper.get(id.toUpperCase())
+    if (found) matched.push(found)
+  }
+  // Include any other locally placed orders not yet in savedIds (newest first)
+  for (const order of allOrders) {
+    if (!matched.some((m) => m.orderId.toUpperCase() === order.orderId.toUpperCase())) {
+      matched.push(order)
+    }
+  }
+  return matched.slice(0, 10)
 }
 
 export async function addOrder(
   order: Omit<AdminOrder, 'status' | 'createdAt'> & { status?: OrderStatus; createdAt?: string }
 ): Promise<AdminOrder> {
+  const createdAt = order.createdAt || new Date().toISOString()
+  const placedStamp = order.placedAt || formatTrackingTimestamp(createdAt)
+  const status = order.status || 'Processing'
+  const baseHistory: OrderStatusHistory = {
+    Placed: placedStamp,
+    Processing: placedStamp,
+    ...(order.statusHistory || {}),
+  }
+  if (!baseHistory[status]) {
+    baseHistory[status] = placedStamp
+  }
+
   const fullOrder: AdminOrder = {
     ...order,
-    status: order.status || 'Processing',
-    createdAt: order.createdAt || new Date().toISOString(),
+    status,
+    placedAt: placedStamp,
+    createdAt,
+    statusHistory: baseHistory,
   }
 
   if (supabaseClient) {
-    const { error } = await supabaseClient.from('orders').insert({
+    const payload = {
       order_id: fullOrder.orderId,
       transaction_ref: fullOrder.transactionRef,
       customer_name: fullOrder.shipping.fullName,
@@ -478,30 +573,94 @@ export async function addOrder(
       grand_total: fullOrder.grandTotal,
       status: fullOrder.status,
       placed_at: fullOrder.placedAt,
-    })
+      status_history: fullOrder.statusHistory,
+      cancel_reason: fullOrder.cancelReason || null,
+    }
+    const { error } = await supabaseClient.from('orders').insert(payload)
     if (error) throw new Error(error.message)
     window.dispatchEvent(new CustomEvent(STORE_EVENT, { detail: { key: 'orders' } }))
     return fullOrder
   }
 
-  const orders = readOrSeed<AdminOrder>(STORAGE_KEYS.orders, SEED_ORDERS)
+  const orders = readOrSeed<AdminOrder>(STORAGE_KEYS.orders, [])
   const next = [fullOrder, ...orders]
   writeStorage(STORAGE_KEYS.orders, next)
   return fullOrder
 }
 
-export async function updateOrderStatus(orderId: string, status: OrderStatus): Promise<AdminOrder[]> {
+export async function updateOrderStatus(
+  orderId: string,
+  status: OrderStatus,
+  options?: { cancelReason?: string }
+): Promise<AdminOrder[]> {
+  const stamp = formatTrackingTimestamp(new Date())
+
   if (supabaseClient) {
+    const existing = await getOrderById(orderId)
+    if (
+      existing &&
+      (existing.status === 'Shipped' || existing.status === 'Delivered') &&
+      status === 'Cancelled'
+    ) {
+      throw new Error('Shipped or delivered orders cannot be cancelled.')
+    }
+    const nextHistory: OrderStatusHistory = {
+      ...(existing ? normalizeOrderHistory(existing) : {}),
+      [status]: stamp,
+    }
+    const updatePayload: Record<string, unknown> = {
+      status,
+      status_history: nextHistory,
+    }
+    if (status === 'Cancelled') {
+      updatePayload.cancel_reason = options?.cancelReason?.trim() || 'Cancelled by admin'
+    }
     const { error } = await supabaseClient
       .from('orders')
-      .update({ status })
+      .update(updatePayload)
       .eq('order_id', orderId)
+    if (error) throw new Error(error.message)
+    window.dispatchEvent(new CustomEvent(STORE_EVENT, { detail: { key: 'orders' } }))
+    return getOrders()
+  }
+
+  const orders = readOrSeed<AdminOrder>(STORAGE_KEYS.orders, [])
+  const target = orders.find((o) => o.orderId === orderId)
+  if (target && (target.status === 'Shipped' || target.status === 'Delivered') && status === 'Cancelled') {
+    throw new Error('Shipped or delivered orders cannot be cancelled.')
+  }
+
+  const next = orders.map((o) => {
+    if (o.orderId !== orderId) return o
+    const nextHistory: OrderStatusHistory = {
+      ...normalizeOrderHistory(o),
+      [status]: stamp,
+    }
+    const updated: AdminOrder = {
+      ...o,
+      status,
+      statusHistory: nextHistory,
+    }
+    if (status === 'Cancelled') {
+      updated.cancelReason = options?.cancelReason?.trim() || 'Cancelled by admin'
+    } else {
+      delete updated.cancelReason
+    }
+    return updated
+  })
+  writeStorage(STORAGE_KEYS.orders, next)
+  return next
+}
+
+export async function deleteOrder(orderId: string): Promise<AdminOrder[]> {
+  if (supabaseClient) {
+    const { error } = await supabaseClient.from('orders').delete().eq('order_id', orderId)
     if (error) throw new Error(error.message)
     return getOrders()
   }
 
-  const orders = readOrSeed<AdminOrder>(STORAGE_KEYS.orders, SEED_ORDERS)
-  const next = orders.map((o) => (o.orderId === orderId ? { ...o, status } : o))
+  const orders = readOrSeed<AdminOrder>(STORAGE_KEYS.orders, [])
+  const next = orders.filter((o) => o.orderId !== orderId)
   writeStorage(STORAGE_KEYS.orders, next)
   return next
 }
@@ -652,7 +811,7 @@ export async function getMessages(): Promise<AdminMessage[]> {
       createdAt: row.created_at,
     }))
   }
-  return readOrSeed<AdminMessage>(STORAGE_KEYS.messages, SEED_MESSAGES)
+  return readOrSeed<AdminMessage>(STORAGE_KEYS.messages, [])
 }
 
 export async function addMessage(input: {
@@ -684,7 +843,7 @@ export async function addMessage(input: {
     return newMsg
   }
 
-  const messages = readOrSeed<AdminMessage>(STORAGE_KEYS.messages, SEED_MESSAGES)
+  const messages = readOrSeed<AdminMessage>(STORAGE_KEYS.messages, [])
   const next = [newMsg, ...messages]
   writeStorage(STORAGE_KEYS.messages, next)
   return newMsg
@@ -703,7 +862,7 @@ export async function toggleMessageResolved(id: string): Promise<AdminMessage[]>
     return getMessages()
   }
 
-  const messages = readOrSeed<AdminMessage>(STORAGE_KEYS.messages, SEED_MESSAGES)
+  const messages = readOrSeed<AdminMessage>(STORAGE_KEYS.messages, [])
   const next = messages.map((m) => (m.id === id ? { ...m, resolved: !m.resolved } : m))
   writeStorage(STORAGE_KEYS.messages, next)
   return next
@@ -716,7 +875,7 @@ export async function deleteMessage(id: string): Promise<AdminMessage[]> {
     return getMessages()
   }
 
-  const messages = readOrSeed<AdminMessage>(STORAGE_KEYS.messages, SEED_MESSAGES)
+  const messages = readOrSeed<AdminMessage>(STORAGE_KEYS.messages, [])
   const next = messages.filter((m) => m.id !== id)
   writeStorage(STORAGE_KEYS.messages, next)
   return next
@@ -732,8 +891,15 @@ export const adminStore = {
   signInAdmin,
   signOutAdmin,
   getOrders,
+  getOrderById,
+  findOrdersByQuery,
+  recordUserOrderId,
+  getUserRecentOrders,
   addOrder,
   updateOrderStatus,
+  deleteOrder,
+  normalizeOrderHistory,
+  formatTrackingTimestamp,
   getProducts,
   updateProduct,
   getPromos,

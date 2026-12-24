@@ -202,6 +202,9 @@ button:focus-visible {
   height: 1px;
   background: #111312;
 }
+.nav-links__track-mobile {
+  display: none;
+}
 .nav-actions {
   position: relative;
   z-index: 2;
@@ -720,6 +723,7 @@ body > main > .section:not(.section-dark):not(.section-soft):not(.cta),
   .nav-links > a:not(.btn) { padding-inline: 0; }
   .nav-links > a + a::before { display: none; }
   .nav-links > a.active::after { left: 0; right: auto; bottom: -2px; }
+  .nav-links > a.nav-links__track-mobile { display: flex; color: var(--orange, #c55d2d); font-weight: 700; }
   .intro-head, .split, .editorial-grid, .contact-grid { grid-template-columns: 1fr; }
   .cards-4 { grid-template-columns: 1fr 1fr; }
   .spec-grid { grid-template-columns: 1fr 1fr; }
@@ -857,6 +861,18 @@ body > main > .section:not(.section-dark):not(.section-soft):not(.cta),
   .nav-links > a + a::before { display: none; }
   .nav-links > a.active { color: var(--orange, #c55d2d); }
   .nav-links > a.active::after { display: none; }
+  .nav-links > a.nav-links__track-mobile {
+    display: flex;
+    align-items: center;
+    min-height: 52px;
+    margin-top: 12px;
+    padding: 12px;
+    border-bottom: none;
+    color: var(--orange, #c55d2d);
+    font-family: 'Manrope', 'Inter', sans-serif;
+    font-size: 1rem;
+    font-weight: 700;
+  }
   .header-search-popover {
     position: fixed;
     top: 66px;

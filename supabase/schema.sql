@@ -44,6 +44,8 @@ create table if not exists public.orders (
   status text not null default 'Processing' check (
     status in ('Processing', 'Packed', 'Shipped', 'Delivered', 'Cancelled')
   ),
+  status_history jsonb not null default '{}'::jsonb,
+  cancel_reason text,
   placed_at text,
   created_at timestamptz not null default now()
 );

@@ -27,6 +27,143 @@ const PRODUCT_THUMBS = {
 
 const ORDER_STATUSES = ['Processing', 'Packed', 'Shipped', 'Delivered', 'Cancelled']
 const ORDER_FILTER_PILLS = ['All', ...ORDER_STATUSES]
+const CANCEL_REASON_PRESETS = ['Customer request', 'Out of stock', 'Unserviceable address']
+const PER_PAGE_OPTIONS = [10, 25, 50]
+
+function buildNotifyMailto(order) {
+  const email = order?.shipping?.email || ''
+  const name = order?.shipping?.fullName || 'Customer'
+  const origin = typeof window !== 'undefined' ? window.location.origin : ''
+  const trackUrl = `${origin}/track?order=${encodeURIComponent(order.orderId)}`
+  const subject = `NOMAD Order ${order.orderId} — ${order.status}`
+  const body = [
+    `Hi ${name},`,
+    '',
+    `Your NOMAD order (${order.orderId}) status is now: ${order.status}.`,
+    order.status === 'Cancelled' && order.cancelReason ? `Reason: ${order.cancelReason}` : '',
+    '',
+    `Track your order anytime: ${trackUrl}`,
+    '',
+    'Thank you for carrying with NOMAD.',
+  ]
+    .filter((line, idx, arr) => !(line === '' && arr[idx - 1] === ''))
+    .join('\n')
+
+  return `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
+}
+
+function getOrderTimestamp(order) {
+  if (order?.createdAt) {
+    const ms = Date.parse(order.createdAt)
+    if (!Number.isNaN(ms)) return ms
+  }
+  if (order?.placedAt) {
+    const ms = Date.parse(order.placedAt)
+    if (!Number.isNaN(ms)) return ms
+  }
+  return 0
+}
+
+function escapeCsvCell(value) {
+  const str = String(value ?? '')
+  if (/[",\n\r]/.test(str)) {
+    return `"${str.replace(/"/g, '""')}"`
+  }
+  return str
+}
+
+function getPageNumbers(currentPage, totalPages) {
+  if (totalPages <= 7) {
+    return Array.from({ length: totalPages }, (_, i) => i + 1)
+  }
+  const pages = [1]
+  const start = Math.max(2, currentPage - 1)
+  const end = Math.min(totalPages - 1, currentPage + 1)
+  if (start > 2) pages.push('...')
+  for (let p = start; p <= end; p++) pages.push(p)
+  if (end < totalPages - 1) pages.push('...')
+  pages.push(totalPages)
+  return pages
+}
+
+function AdminPaginationBar({
+  totalItems,
+  currentPage,
+  perPage,
+  onPageChange,
+  onPerPageChange,
+  selectId,
+  selectName,
+  label,
+}) {
+  if (totalItems === 0) return null
+  const totalPages = Math.max(1, Math.ceil(totalItems / perPage))
+  const safePage = Math.min(Math.max(1, currentPage), totalPages)
+  const startIdx = (safePage - 1) * perPage + 1
+  const endIdx = Math.min(totalItems, safePage * perPage)
+  const pageNumbers = getPageNumbers(safePage, totalPages)
+
+  return (
+    <div className="admin-pagination" aria-label={label}>
+      <span className="admin-pagination-info">
+        Showing {startIdx}–{endIdx} of {totalItems}
+      </span>
+
+      <div className="admin-pagination-right">
+        <label className="admin-per-page-wrap" htmlFor={selectId}>
+          <span>Per page</span>
+          <select
+            id={selectId}
+            name={selectName}
+            className="admin-per-page-select"
+            value={perPage}
+            onChange={(e) => onPerPageChange(Number(e.target.value))}
+          >
+            {PER_PAGE_OPTIONS.map((opt) => (
+              <option key={opt} value={opt}>{opt}</option>
+            ))}
+          </select>
+        </label>
+
+        <div className="admin-page-controls">
+          <button
+            type="button"
+            className="admin-page-btn"
+            disabled={safePage <= 1}
+            onClick={() => onPageChange(safePage - 1)}
+          >
+            Prev
+          </button>
+
+          {pageNumbers.map((item, idx) =>
+            item === '...' ? (
+              <span key={`ellipsis-${idx}`} className="admin-page-ellipsis" aria-hidden="true">…</span>
+            ) : (
+              <button
+                key={item}
+                type="button"
+                className={`admin-page-btn${safePage === item ? ' is-active' : ''}`}
+                aria-current={safePage === item ? 'page' : undefined}
+                onClick={() => onPageChange(item)}
+              >
+                {item}
+              </button>
+            )
+          )}
+
+          <button
+            type="button"
+            className="admin-page-btn"
+            disabled={safePage >= totalPages}
+            onClick={() => onPageChange(safePage + 1)}
+          >
+            Next
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
 
 const BAG_REVENUE_KEYS = [
   'NOMAD X1',
@@ -67,10 +204,23 @@ export default function Admin() {
   const [promos, setPromos] = useState([])
   const [messages, setMessages] = useState([])
 
-  // Orders filter & expanded state
+  // Orders filter, sort, pagination & expanded state
   const [orderSearch, setOrderSearch] = useState('')
   const [orderFilter, setOrderFilter] = useState('All')
+  const [orderSort, setOrderSort] = useState('newest')
+  const [orderDateFilter, setOrderDateFilter] = useState('all')
+  const [orderPage, setOrderPage] = useState(1)
+  const [orderPerPage, setOrderPerPage] = useState(10)
   const [expandedOrderId, setExpandedOrderId] = useState(null)
+  const [confirmDeleteOrderId, setConfirmDeleteOrderId] = useState(null)
+  const [cancelModalOrder, setCancelModalOrder] = useState(null)
+  const [cancelReason, setCancelReason] = useState('Customer request')
+  const [cancelModalError, setCancelModalError] = useState('')
+  const [adminToast, setAdminToast] = useState(null)
+
+  // Messages pagination state
+  const [messagePage, setMessagePage] = useState(1)
+  const [messagePerPage, setMessagePerPage] = useState(10)
 
   // Products draft edits
   const [productDrafts, setProductDrafts] = useState({})
@@ -183,23 +333,172 @@ export default function Admin() {
     }))
   }, [orders])
 
-  // ─── Filtered Orders ────────────────────────────────────────────────────────
+  // ─── Filtered & Sorted Orders ───────────────────────────────────────────────
   const filteredOrders = useMemo(() => {
     const q = orderSearch.trim().toLowerCase()
-    return orders.filter((order) => {
+    const now = new Date()
+    const nowMs = now.getTime()
+    const startOfTodayMs = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()
+    const dayMs = 24 * 60 * 60 * 1000
+
+    const matching = orders.filter((order) => {
       const matchesStatus = orderFilter === 'All' || order.status === orderFilter
       if (!matchesStatus) return false
+
+      if (orderDateFilter !== 'all') {
+        const orderMs = getOrderTimestamp(order)
+        if (!orderMs) return false
+        if (orderDateFilter === 'today' && orderMs < startOfTodayMs) return false
+        if (orderDateFilter === '7d' && nowMs - orderMs > 7 * dayMs) return false
+        if (orderDateFilter === '30d' && nowMs - orderMs > 30 * dayMs) return false
+      }
+
       if (!q) return true
       const idMatch = order.orderId?.toLowerCase().includes(q)
       const nameMatch = order.shipping?.fullName?.toLowerCase().includes(q)
       return Boolean(idMatch || nameMatch)
     })
-  }, [orders, orderSearch, orderFilter])
+
+    const sorted = [...matching]
+    sorted.sort((a, b) => {
+      if (orderSort === 'oldest') return getOrderTimestamp(a) - getOrderTimestamp(b)
+      if (orderSort === 'highest') return (b.grandTotal || 0) - (a.grandTotal || 0)
+      if (orderSort === 'lowest') return (a.grandTotal || 0) - (b.grandTotal || 0)
+      return getOrderTimestamp(b) - getOrderTimestamp(a)
+    })
+
+    return sorted
+  }, [orders, orderSearch, orderFilter, orderDateFilter, orderSort])
+
+  // Auto-reset Orders pagination when search, filters, sort, or page size change
+  useEffect(() => {
+    setOrderPage(1)
+  }, [orderSearch, orderFilter, orderDateFilter, orderSort, orderPerPage])
+
+  // Clamp pagination pages if total items shrink
+  useEffect(() => {
+    const maxOrderPage = Math.max(1, Math.ceil(filteredOrders.length / orderPerPage))
+    if (orderPage > maxOrderPage) setOrderPage(maxOrderPage)
+  }, [filteredOrders.length, orderPerPage, orderPage])
+
+  useEffect(() => {
+    const maxMessagePage = Math.max(1, Math.ceil(messages.length / messagePerPage))
+    if (messagePage > maxMessagePage) setMessagePage(maxMessagePage)
+  }, [messages.length, messagePerPage, messagePage])
+
+  const paginatedOrders = useMemo(() => {
+    const start = (orderPage - 1) * orderPerPage
+    return filteredOrders.slice(start, start + orderPerPage)
+  }, [filteredOrders, orderPage, orderPerPage])
+
+  const paginatedMessages = useMemo(() => {
+    const start = (messagePage - 1) * messagePerPage
+    return messages.slice(start, start + messagePerPage)
+  }, [messages, messagePage, messagePerPage])
 
   // ─── Order Actions ──────────────────────────────────────────────────────────
-  const handleOrderStatusChange = async (orderId, nextStatus) => {
-    const updated = await adminStore.updateOrderStatus(orderId, nextStatus)
+  const showAdminToast = (message, orderId = '') => {
+    setAdminToast({ message, orderId })
+  }
+
+  useEffect(() => {
+    if (!adminToast) return
+    const timer = setTimeout(() => setAdminToast(null), 4500)
+    return () => clearTimeout(timer)
+  }, [adminToast])
+
+  const handleOrderStatusChange = async (order, nextStatus) => {
+    if (nextStatus === order.status) return
+
+    if ((order.status === 'Shipped' || order.status === 'Delivered') && nextStatus === 'Cancelled') {
+      showAdminToast(`Order ${order.orderId} is already ${order.status} and cannot be cancelled.`)
+      return
+    }
+
+    if (nextStatus === 'Cancelled') {
+      setCancelModalOrder(order)
+      setCancelReason('Customer request')
+      setCancelModalError('')
+      return
+    }
+
+    const updated = await adminStore.updateOrderStatus(order.orderId, nextStatus)
     setOrders(updated)
+
+    if (nextStatus === 'Packed' || nextStatus === 'Shipped' || nextStatus === 'Delivered') {
+      showAdminToast(`Order ${order.orderId} marked ${nextStatus} — live on /track`, order.orderId)
+    }
+  }
+
+  const handleConfirmCancelOrder = async (e) => {
+    e.preventDefault()
+    if (!cancelModalOrder) return
+    const trimmedReason = cancelReason.trim()
+    if (!trimmedReason) {
+      setCancelModalError('Select or enter a cancellation reason.')
+      return
+    }
+
+    try {
+      const updated = await adminStore.updateOrderStatus(cancelModalOrder.orderId, 'Cancelled', {
+        cancelReason: trimmedReason,
+      })
+      setOrders(updated)
+      showAdminToast(`Order ${cancelModalOrder.orderId} cancelled — synced on /track`, cancelModalOrder.orderId)
+      setCancelModalOrder(null)
+      setCancelReason('Customer request')
+      setCancelModalError('')
+    } catch (err) {
+      setCancelModalError(err?.message || 'Unable to cancel this order.')
+    }
+  }
+
+  const handleDeleteOrder = async (orderId) => {
+    const updated = await adminStore.deleteOrder(orderId)
+    setOrders(updated)
+    setConfirmDeleteOrderId(null)
+    if (expandedOrderId === orderId) setExpandedOrderId(null)
+  }
+
+  const handleExportOrdersCsv = () => {
+    if (filteredOrders.length === 0) return
+    const headers = [
+      'Order ID',
+      'Date',
+      'Customer',
+      'Email',
+      'Phone',
+      'City',
+      'State',
+      'Payment Method',
+      'Status',
+      'Total INR',
+    ]
+    const rows = filteredOrders.map((o) => [
+      o.orderId,
+      o.placedAt || o.createdAt,
+      o.shipping?.fullName || '',
+      o.shipping?.email || '',
+      o.shipping?.phone || '',
+      o.shipping?.city || '',
+      o.shipping?.state || '',
+      o.paymentMethod || '',
+      o.status || '',
+      o.grandTotal ?? 0,
+    ])
+    const csvContent = [headers, ...rows]
+      .map((row) => row.map(escapeCsvCell).join(','))
+      .join('\r\n')
+
+    const blob = new Blob([`\uFEFF${csvContent}`], { type: 'text/csv;charset=utf-8;' })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `nomad-orders-${new Date().toISOString().slice(0, 10)}.csv`
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
+    URL.revokeObjectURL(url)
   }
 
   // ─── Product Actions ────────────────────────────────────────────────────────
@@ -456,7 +755,7 @@ export default function Admin() {
                     <section className="admin-card">
                       <h2 className="admin-card-title">Recent Orders</h2>
                       {orders.length === 0 ? (
-                        <p style={{ color: '#656a63', margin: 0 }}>No orders recorded yet.</p>
+                        <p style={{ color: '#656a63', margin: 0 }}>No orders yet.</p>
                       ) : (
                         <div className="admin-table-wrap">
                           <table className="admin-table">
@@ -503,17 +802,58 @@ export default function Admin() {
               {activeTab === 'orders' && (
                 <div>
                   <div className="admin-toolbar">
-                    <input
-                      id="admin-order-search"
-                      name="orderSearch"
-                      type="search"
-                      autoComplete="off"
-                      aria-label="Search orders by Order ID or customer name"
-                      className="admin-search-input"
-                      placeholder="Search NMD-... or customer name..."
-                      value={orderSearch}
-                      onChange={(e) => setOrderSearch(e.target.value)}
-                    />
+                    <div className="admin-toolbar-top">
+                      <input
+                        id="admin-order-search"
+                        name="orderSearch"
+                        type="search"
+                        autoComplete="off"
+                        aria-label="Search orders by Order ID or customer name"
+                        className="admin-search-input"
+                        placeholder="Search Order ID or customer..."
+                        value={orderSearch}
+                        onChange={(e) => setOrderSearch(e.target.value)}
+                      />
+
+                      <div className="admin-toolbar-controls">
+                        <select
+                          id="admin-order-date-filter"
+                          name="orderDateFilter"
+                          aria-label="Filter orders by date range"
+                          className="admin-toolbar-select"
+                          value={orderDateFilter}
+                          onChange={(e) => setOrderDateFilter(e.target.value)}
+                        >
+                          <option value="all">All Time</option>
+                          <option value="today">Today</option>
+                          <option value="7d">Last 7 Days</option>
+                          <option value="30d">Last 30 Days</option>
+                        </select>
+
+                        <select
+                          id="admin-order-sort"
+                          name="orderSort"
+                          aria-label="Sort orders"
+                          className="admin-toolbar-select"
+                          value={orderSort}
+                          onChange={(e) => setOrderSort(e.target.value)}
+                        >
+                          <option value="newest">Newest First</option>
+                          <option value="oldest">Oldest First</option>
+                          <option value="highest">Highest Total (₹)</option>
+                          <option value="lowest">Lowest Total (₹)</option>
+                        </select>
+
+                        <button
+                          type="button"
+                          className="admin-export-btn"
+                          onClick={handleExportOrdersCsv}
+                          disabled={filteredOrders.length === 0}
+                        >
+                          Export CSV
+                        </button>
+                      </div>
+                    </div>
 
                     <div className="admin-filter-pills" role="group" aria-label="Filter orders by status">
                       {ORDER_FILTER_PILLS.map((status) => {
@@ -535,93 +875,178 @@ export default function Admin() {
                     </div>
                   </div>
 
-                  {filteredOrders.length === 0 ? (
+                  {orders.length === 0 ? (
+                    <div className="admin-empty-box">
+                      No orders yet
+                    </div>
+                  ) : filteredOrders.length === 0 ? (
                     <div className="admin-empty-box">
                       No orders match your current filter.
                     </div>
                   ) : (
-                    <div className="admin-orders-list">
-                      {filteredOrders.map((order) => {
-                        const isExpanded = expandedOrderId === order.orderId
-                        return (
-                          <article key={order.orderId} className="admin-order-card">
-                            <div className="admin-order-summary">
-                              <div>
-                                <span className="admin-order-id">{order.orderId}</span>
-                                <span className="admin-order-date">{order.placedAt}</span>
-                              </div>
+                    <>
+                      <div className="admin-orders-list">
+                        {paginatedOrders.map((order) => {
+                          const isExpanded = expandedOrderId === order.orderId
+                          const isConfirmingDelete = confirmDeleteOrderId === order.orderId
+                          return (
+                            <article key={order.orderId} className="admin-order-card">
+                              <div className="admin-order-summary">
+                                <div>
+                                  <span className="admin-order-id">{order.orderId}</span>
+                                  <span className="admin-order-date">{order.placedAt}</span>
+                                </div>
 
-                              <div>
-                                <span className="admin-order-customer">{order.shipping?.fullName}</span>
-                                <span className="admin-order-email">{order.shipping?.city}, {order.shipping?.state}</span>
-                              </div>
+                                <div>
+                                  <span className="admin-order-customer">{order.shipping?.fullName}</span>
+                                  <span className="admin-order-email">{order.shipping?.city}, {order.shipping?.state}</span>
+                                </div>
 
-                              <div className="admin-order-total">
-                                {formatINR(order.grandTotal)}
-                              </div>
+                                <div className="admin-order-total">
+                                  {formatINR(order.grandTotal)}
+                                </div>
 
-                              <div>
-                                <select
-                                  id={`order-status-${order.orderId}`}
-                                  name={`status-${order.orderId}`}
-                                  aria-label={`Order status for ${order.orderId}`}
-                                  className="admin-status-select"
-                                  value={order.status}
-                                  onChange={(e) => handleOrderStatusChange(order.orderId, e.target.value)}
+                                <div>
+                                  <select
+                                    id={`order-status-${order.orderId}`}
+                                    name={`status-${order.orderId}`}
+                                    aria-label={`Order status for ${order.orderId}`}
+                                    className="admin-status-select"
+                                    value={order.status}
+                                    onChange={(e) => handleOrderStatusChange(order, e.target.value)}
+                                  >
+                                    {ORDER_STATUSES.map((st) => {
+                                      const disableCancel =
+                                        st === 'Cancelled' &&
+                                        (order.status === 'Shipped' || order.status === 'Delivered')
+                                      return (
+                                        <option key={st} value={st} disabled={disableCancel}>
+                                          {st}
+                                        </option>
+                                      )
+                                    })}
+                                  </select>
+                                </div>
+
+                                <button
+                                  type="button"
+                                  className="admin-details-btn"
+                                  aria-expanded={isExpanded}
+                                  onClick={() => {
+                                    setExpandedOrderId(isExpanded ? null : order.orderId)
+                                    setConfirmDeleteOrderId(null)
+                                  }}
                                 >
-                                  {ORDER_STATUSES.map((st) => (
-                                    <option key={st} value={st}>{st}</option>
-                                  ))}
-                                </select>
+                                  {isExpanded ? 'Hide' : 'Details'}
+                                </button>
                               </div>
 
-                              <button
-                                type="button"
-                                className="admin-details-btn"
-                                aria-expanded={isExpanded}
-                                onClick={() => setExpandedOrderId(isExpanded ? null : order.orderId)}
-                              >
-                                {isExpanded ? 'Hide' : 'Details'}
-                              </button>
-                            </div>
+                              {isExpanded && (
+                                <div className="admin-order-details-wrap">
+                                  <div className="admin-order-details">
+                                    <div className="admin-detail-block">
+                                      <h4>Customer &amp; Shipping</h4>
+                                      <p>
+                                        {order.shipping?.fullName}<br />
+                                        {order.shipping?.email}<br />
+                                        {order.shipping?.phone}<br />
+                                        {order.shipping?.address}, {order.shipping?.city}, {order.shipping?.state} — {order.shipping?.pinCode}
+                                      </p>
+                                    </div>
 
-                            {isExpanded && (
-                              <div className="admin-order-details">
-                                <div className="admin-detail-block">
-                                  <h4>Customer &amp; Shipping</h4>
-                                  <p>
-                                    {order.shipping?.fullName}<br />
-                                    {order.shipping?.email}<br />
-                                    {order.shipping?.phone}<br />
-                                    {order.shipping?.address}, {order.shipping?.city}, {order.shipping?.state} — {order.shipping?.pinCode}
-                                  </p>
-                                </div>
+                                    <div className="admin-detail-block">
+                                      <h4>Payment &amp; Promo</h4>
+                                      <p>
+                                        Method: {order.paymentMethod}<br />
+                                        Ref: {order.transactionRef}<br />
+                                        Promo: {order.promoCode ? `${order.promoCode} (−${formatINR(order.discount)})` : 'None'}
+                                        {order.status === 'Cancelled' && order.cancelReason && (
+                                          <>
+                                            <br />
+                                            <span style={{ color: '#b93829', fontWeight: 700 }}>
+                                              Cancel Reason: {order.cancelReason}
+                                            </span>
+                                          </>
+                                        )}
+                                      </p>
+                                    </div>
 
-                                <div className="admin-detail-block">
-                                  <h4>Payment &amp; Promo</h4>
-                                  <p>
-                                    Method: {order.paymentMethod}<br />
-                                    Ref: {order.transactionRef}<br />
-                                    Promo: {order.promoCode ? `${order.promoCode} (−${formatINR(order.discount)})` : 'None'}
-                                  </p>
-                                </div>
+                                    <div className="admin-detail-block">
+                                      <h4>Itemized Bags</h4>
+                                      <ul>
+                                        {(order.items || []).map((item, idx) => (
+                                          <li key={`${item.id}-${idx}`}>
+                                            <strong>{item.name}</strong> ({item.variant}) × {item.quantity} — {formatINR(item.lineTotal)}
+                                          </li>
+                                        ))}
+                                      </ul>
+                                    </div>
+                                  </div>
 
-                                <div className="admin-detail-block">
-                                  <h4>Itemized Bags</h4>
-                                  <ul>
-                                    {(order.items || []).map((item, idx) => (
-                                      <li key={`${item.id}-${idx}`}>
-                                        <strong>{item.name}</strong> ({item.variant}) × {item.quantity} — {formatINR(item.lineTotal)}
-                                      </li>
-                                    ))}
-                                  </ul>
+                                  <div className="admin-order-details-footer">
+                                    <a
+                                      href={buildNotifyMailto(order)}
+                                      className="admin-btn-ghost admin-notify-link"
+                                    >
+                                      Notify Customer
+                                    </a>
+                                    <Link
+                                      to={`/track?order=${encodeURIComponent(order.orderId)}`}
+                                      className="admin-btn-ghost admin-notify-link"
+                                    >
+                                      View /track
+                                    </Link>
+                                    {isConfirmingDelete ? (
+                                      <>
+                                        <span className="admin-delete-confirm-text">
+                                          Remove {order.orderId} permanently?
+                                        </span>
+                                        <button
+                                          type="button"
+                                          className="admin-btn-ghost"
+                                          onClick={() => setConfirmDeleteOrderId(null)}
+                                        >
+                                          Cancel
+                                        </button>
+                                        <button
+                                          type="button"
+                                          className="admin-btn-danger"
+                                          onClick={() => handleDeleteOrder(order.orderId)}
+                                        >
+                                          Confirm Delete
+                                        </button>
+                                      </>
+                                    ) : (
+                                      <button
+                                        type="button"
+                                        className="admin-btn-danger"
+                                        onClick={() => setConfirmDeleteOrderId(order.orderId)}
+                                      >
+                                        Delete Order
+                                      </button>
+                                    )}
+                                  </div>
                                 </div>
-                              </div>
-                            )}
-                          </article>
-                        )
-                      })}
-                    </div>
+                              )}
+                            </article>
+                          )
+                        })}
+                      </div>
+
+                      <AdminPaginationBar
+                        totalItems={filteredOrders.length}
+                        currentPage={orderPage}
+                        perPage={orderPerPage}
+                        onPageChange={setOrderPage}
+                        onPerPageChange={(n) => {
+                          setOrderPerPage(n)
+                          setOrderPage(1)
+                        }}
+                        selectId="admin-orders-per-page"
+                        selectName="ordersPerPage"
+                        label="Orders pagination"
+                      />
+                    </>
                   )}
                 </div>
               )}
@@ -821,56 +1246,74 @@ export default function Admin() {
 
               {/* ═══ TAB 5: CUSTOMER MESSAGES ═══ */}
               {activeTab === 'messages' && (
-                <div className="admin-list-stack" style={{ marginTop: 0 }}>
+                <div>
                   {messages.length === 0 ? (
                     <div className="admin-empty-box">
-                      No customer support messages yet. Submissions on /contact appear here.
+                      No messages yet
                     </div>
                   ) : (
-                    messages.map((msg) => (
-                      <article key={msg.id} className="admin-message-card">
-                        <div className="admin-message-head">
-                          <div>
-                            <strong style={{ fontSize: '1rem', display: 'block' }}>{msg.name}</strong>
-                            <span style={{ fontSize: '0.8rem', color: '#656a63' }}>
-                              {msg.email} · {formatDate(msg.createdAt)}
-                            </span>
-                          </div>
+                    <>
+                      <div className="admin-list-stack" style={{ marginTop: 0 }}>
+                        {paginatedMessages.map((msg) => (
+                          <article key={msg.id} className="admin-message-card">
+                            <div className="admin-message-head">
+                              <div>
+                                <strong style={{ fontSize: '1rem', display: 'block' }}>{msg.name}</strong>
+                                <span style={{ fontSize: '0.8rem', color: '#656a63' }}>
+                                  {msg.email} · {formatDate(msg.createdAt)}
+                                </span>
+                              </div>
 
-                          <div className="admin-row-actions">
-                            <span className="admin-status-pill admin-status-pill--Packed">
-                              {msg.topic}
-                            </span>
-                            <span
-                              className={`admin-status-pill ${
-                                msg.resolved ? 'admin-status-pill--Delivered' : 'admin-status-pill--Processing'
-                              }`}
-                            >
-                              {msg.resolved ? 'Resolved' : 'Unread'}
-                            </span>
-                          </div>
-                        </div>
+                              <div className="admin-row-actions">
+                                <span className="admin-status-pill admin-status-pill--Packed">
+                                  {msg.topic}
+                                </span>
+                                <span
+                                  className={`admin-status-pill ${
+                                    msg.resolved ? 'admin-status-pill--Delivered' : 'admin-status-pill--Processing'
+                                  }`}
+                                >
+                                  {msg.resolved ? 'Resolved' : 'Unread'}
+                                </span>
+                              </div>
+                            </div>
 
-                        <p className="admin-message-body">{msg.message}</p>
+                            <p className="admin-message-body">{msg.message}</p>
 
-                        <div className="admin-row-actions">
-                          <button
-                            type="button"
-                            className="admin-btn-ghost"
-                            onClick={() => handleToggleMessage(msg.id)}
-                          >
-                            {msg.resolved ? 'Mark Unread' : 'Mark Resolved'}
-                          </button>
-                          <button
-                            type="button"
-                            className="admin-btn-danger"
-                            onClick={() => handleDeleteMessage(msg.id)}
-                          >
-                            Delete
-                          </button>
-                        </div>
-                      </article>
-                    ))
+                            <div className="admin-row-actions">
+                              <button
+                                type="button"
+                                className="admin-btn-ghost"
+                                onClick={() => handleToggleMessage(msg.id)}
+                              >
+                                {msg.resolved ? 'Mark Unread' : 'Mark Resolved'}
+                              </button>
+                              <button
+                                type="button"
+                                className="admin-btn-danger"
+                                onClick={() => handleDeleteMessage(msg.id)}
+                              >
+                                Delete
+                              </button>
+                            </div>
+                          </article>
+                        ))}
+                      </div>
+
+                      <AdminPaginationBar
+                        totalItems={messages.length}
+                        currentPage={messagePage}
+                        perPage={messagePerPage}
+                        onPageChange={setMessagePage}
+                        onPerPageChange={(n) => {
+                          setMessagePerPage(n)
+                          setMessagePage(1)
+                        }}
+                        selectId="admin-messages-per-page"
+                        selectName="messagesPerPage"
+                        label="Customer messages pagination"
+                      />
+                    </>
                   )}
                 </div>
               )}
@@ -878,6 +1321,103 @@ export default function Admin() {
           </AnimatePresence>
         </div>
       </main>
+
+      {/* ─── Cancel Reason Guardrail Dialog ─── */}
+      {cancelModalOrder && (
+        <div
+          className="admin-modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="cancel-dialog-title"
+        >
+          <form className="admin-modal-card" noValidate onSubmit={handleConfirmCancelOrder}>
+            <span className="admin-eyebrow" style={{ marginBottom: '6px' }}>
+              Confirm Cancellation
+            </span>
+            <h2 id="cancel-dialog-title" className="admin-modal-title">
+              Cancel {cancelModalOrder.orderId}?
+            </h2>
+            <p className="admin-modal-sub">
+              Customer: <strong>{cancelModalOrder.shipping?.fullName}</strong> ({formatINR(cancelModalOrder.grandTotal)}). Choose or enter a reason shown on /track:
+            </p>
+
+            <div className="admin-reason-presets" role="group" aria-label="Preset cancellation reasons">
+              {CANCEL_REASON_PRESETS.map((preset) => (
+                <button
+                  key={preset}
+                  type="button"
+                  className={`admin-filter-pill${cancelReason === preset ? ' is-active' : ''}`}
+                  onClick={() => {
+                    setCancelReason(preset)
+                    if (cancelModalError) setCancelModalError('')
+                  }}
+                >
+                  {preset}
+                </button>
+              ))}
+            </div>
+
+            <div className="admin-field">
+              <label htmlFor="admin-cancel-reason-input">Cancellation Reason *</label>
+              <input
+                id="admin-cancel-reason-input"
+                name="cancelReason"
+                type="text"
+                autoComplete="off"
+                className="admin-input"
+                placeholder="Enter cancellation reason..."
+                value={cancelReason}
+                onChange={(e) => {
+                  setCancelReason(e.target.value)
+                  if (cancelModalError) setCancelModalError('')
+                }}
+              />
+            </div>
+            {cancelModalError && (
+              <p className="admin-inline-error" role="alert">{cancelModalError}</p>
+            )}
+
+            <div className="admin-modal-actions">
+              <button
+                type="button"
+                className="admin-btn-ghost"
+                onClick={() => {
+                  setCancelModalOrder(null)
+                  setCancelModalError('')
+                }}
+              >
+                Keep Order
+              </button>
+              <button type="submit" className="admin-btn-danger">
+                Confirm Cancellation
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* ─── Status Toast ─── */}
+      {adminToast && (
+        <div className="admin-toast" role="status" aria-live="polite">
+          <span>{adminToast.message}</span>
+          {adminToast.orderId && (
+            <Link
+              to={`/track?order=${encodeURIComponent(adminToast.orderId)}`}
+              className="admin-toast-link"
+            >
+              Open /track
+            </Link>
+          )}
+          <button
+            type="button"
+            className="admin-toast-close"
+            aria-label="Dismiss notification"
+            onClick={() => setAdminToast(null)}
+          >
+            &times;
+          </button>
+        </div>
+      )}
     </div>
   )
 }

@@ -17,6 +17,7 @@ const SEARCH_CATALOG = [
   { names: ['nomad ridge', 'ridge', 'trail'], path: '/product?q=ridge' },
   { names: ['our story', 'story', 'founder', 'origin'], path: '/story' },
   { names: ['features', 'feature', 'specs'], path: '/features' },
+  { names: ['track', 'track order', 'order status', 'tracking'], path: '/track' },
   { names: ['contact', 'faq', 'enquiry', 'support'], path: '/contact' },
   { names: ['product', 'products', 'bags', 'bag', 'backpack', 'backpacks', 'lineup'], path: '/product' },
 ]
@@ -189,6 +190,12 @@ export default function Header() {
               {label}
             </TransitionLink>
           ))}
+          <TransitionLink
+            to="/track"
+            className={`nav-links__track-mobile${isNavActive(location.pathname, '/track') ? ' active' : ''}`}
+          >
+            Track an Order &rarr;
+          </TransitionLink>
         </div>
 
         <div className="nav-actions">

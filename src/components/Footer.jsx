@@ -23,6 +23,7 @@ export default function Footer() {
             <h3>Product</h3>
             <TransitionLink to="/x1">NOMAD X1</TransitionLink>
             <TransitionLink to="/features">Features</TransitionLink>
+            <TransitionLink to="/track">Track Order</TransitionLink>
             <TransitionLink to="/contact?topic=Product%20question">Support</TransitionLink>
           </div>
           <div>

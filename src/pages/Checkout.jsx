@@ -310,6 +310,7 @@ export default function Checkout() {
       setTimeout(async () => {
         try {
           await adminStore.addOrder({ ...orderSnapshot, status: 'Processing' })
+          adminStore.recordUserOrderId(orderSnapshot.orderId)
         } catch (err) {
           console.warn('Unable to sync order to adminStore', err)
         }
@@ -445,6 +446,13 @@ export default function Checkout() {
               <button
                 type="button"
                 className="btn btn-primary"
+                onClick={() => navigate(`/track?order=${encodeURIComponent(confirmedOrder.orderId)}`)}
+              >
+                Track Your Order &rarr;
+              </button>
+              <button
+                type="button"
+                className="checkout-receipt-secondary-btn"
                 onClick={() => window.print()}
               >
                 Print / Save Receipt

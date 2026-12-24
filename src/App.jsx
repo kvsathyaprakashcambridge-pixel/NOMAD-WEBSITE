@@ -20,6 +20,7 @@ import './styles/globals.css'
 import './styles/home.css'
 
 const Checkout = lazy(() => import('./pages/Checkout'))
+const Track = lazy(() => import('./pages/Track'))
 const Login = lazy(() => import('./pages/Login'))
 const Admin = lazy(() => import('./pages/Admin'))
 
@@ -54,6 +55,7 @@ function AppInner() {
           <Route path="/x1/x1"         element={<Navigate to="/x1" replace />} />
           <Route path="/x1/:variantId" element={<X1 />} />
           <Route path="/checkout"      element={<Checkout />} />
+          <Route path="/track"         element={<Track />} />
           <Route path="/login"         element={<Login />} />
           <Route
             path="/admin"

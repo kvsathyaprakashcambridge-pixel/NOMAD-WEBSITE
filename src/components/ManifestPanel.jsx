@@ -25,6 +25,11 @@ export default function ManifestPanel() {
     navigate('/checkout')
   }
 
+  const goToTrack = () => {
+    dispatch({ type: 'TOGGLE_PANEL', payload: false })
+    navigate('/track')
+  }
+
   // Close on Escape
   useEffect(() => {
     if (!panelOpen) return
@@ -115,6 +120,24 @@ export default function ManifestPanel() {
                     }}
                   >
                     Explore Lineup
+                  </button>
+                  <button
+                    type="button"
+                    onClick={goToTrack}
+                    style={{
+                      background: 'none',
+                      border: 'none',
+                      padding: '8px 4px',
+                      color: 'rgba(255,255,255,0.72)',
+                      fontFamily: "'Manrope', 'Inter', sans-serif",
+                      fontSize: '13px',
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                      textDecoration: 'underline',
+                      textUnderlineOffset: '4px',
+                    }}
+                  >
+                    Track an Order &rarr;
                   </button>
                 </div>
               ) : (
@@ -248,6 +271,27 @@ export default function ManifestPanel() {
                 PROCEED TO CHECKOUT
               </button>
               
+              <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '14px' }}>
+                <button
+                  type="button"
+                  onClick={goToTrack}
+                  style={{
+                    background: 'none',
+                    border: 'none',
+                    padding: '6px 8px',
+                    color: 'rgba(255,255,255,0.72)',
+                    fontFamily: "'Manrope', 'Inter', sans-serif",
+                    fontSize: '13px',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                    textDecoration: 'underline',
+                    textUnderlineOffset: '4px',
+                  }}
+                >
+                  Track an Order &rarr;
+                </button>
+              </div>
+
               <p style={{ 
                 fontSize: '11px', 
                 color: 'rgba(255,255,255,0.4)', 
