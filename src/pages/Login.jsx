@@ -3,6 +3,7 @@ import { useNavigate, Link } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { ArrowLeft, Check, Eye, EyeOff } from 'lucide-react'
 import { adminStore } from '../lib/adminStore.ts'
+import { validateEmail, focusFirstInvalid } from '../lib/validation.ts'
 import ParticleSphereAvatar from '../components/ui/ParticleSphereAvatar'
 import '../styles/login.css'
 
@@ -66,14 +67,11 @@ export default function Login() {
     }, 900)
   }
 
-  const validate = () => {
+  const validate = (emailVal = email, passVal = password) => {
     const next = {}
-    if (!email.trim()) {
-      next.email = 'Email address is required.'
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-      next.email = 'Enter a valid email address.'
-    }
-    if (!password) {
+    const emailErr = validateEmail(emailVal)
+    if (emailErr) next.email = emailErr
+    if (!passVal.trim()) {
       next.password = 'Password is required.'
     }
     return next
@@ -83,17 +81,20 @@ export default function Login() {
     e.preventDefault()
     if (loading || verified) return
 
+    const trimmedEmail = email.trim().toLowerCase()
+    setEmail(trimmedEmail)
     setAuthError('')
-    const nextErrors = validate()
+    const nextErrors = validate(trimmedEmail, password)
     setErrors(nextErrors)
     if (Object.keys(nextErrors).length > 0) {
       triggerErrorFeedback()
+      focusFirstInvalid('.login-form')
       return
     }
 
     setLoading(true)
     try {
-      await adminStore.signInAdmin(email, password)
+      await adminStore.signInAdmin(trimmedEmail, password)
       setErrorPulse(false)
       setErrors({})
       setAuthError('')
@@ -188,11 +189,22 @@ export default function Login() {
                     value={email}
                     disabled={loading}
                     onFocus={() => setIsFocused(true)}
-                    onBlur={() => setIsFocused(false)}
+                    onBlur={(e) => {
+                      setIsFocused(false)
+                      const cleaned = e.target.value.trim().toLowerCase()
+                      if (cleaned !== email) setEmail(cleaned)
+                      if (errors.email || cleaned) {
+                        const msg = validateEmail(cleaned)
+                        setErrors((prev) => ({ ...prev, email: msg }))
+                      }
+                    }}
                     onChange={(e) => {
-                      setEmail(e.target.value)
+                      const val = e.target.value
+                      setEmail(val)
                       triggerTypingPulse()
-                      if (errors.email) setErrors((prev) => ({ ...prev, email: '' }))
+                      if (errors.email && !validateEmail(val)) {
+                        setErrors((prev) => ({ ...prev, email: '' }))
+                      }
                       if (authError) setAuthError('')
                       if (errorPulse) setErrorPulse(false)
                     }}
@@ -218,9 +230,10 @@ export default function Login() {
                       onFocus={() => setIsFocused(true)}
                       onBlur={() => setIsFocused(false)}
                       onChange={(e) => {
-                        setPassword(e.target.value)
+                        const val = e.target.value
+                        setPassword(val)
                         triggerTypingPulse()
-                        if (errors.password) setErrors((prev) => ({ ...prev, password: '' }))
+                        if (errors.password && val.trim()) setErrors((prev) => ({ ...prev, password: '' }))
                         if (authError) setAuthError('')
                         if (errorPulse) setErrorPulse(false)
                       }}

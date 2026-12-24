@@ -979,6 +979,12 @@
   background: #ffffff;
 }
 
+.admin-input[aria-invalid="true"],
+.admin-select[aria-invalid="true"] {
+  border-color: #c93b2b;
+  background: #fff8f7;
+}
+
 .admin-product-actions {
   display: flex;
   align-items: center;

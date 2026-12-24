@@ -161,38 +161,74 @@ const SEED_PROMOS: AdminPromo[] = [
   },
 ]
 
+function extractStoredList<T>(raw: string | null): T[] | null {
+  if (raw === null) return null
+  const parsed = JSON.parse(raw)
+  if (Array.isArray(parsed)) return parsed
+  if (parsed && typeof parsed === 'object') {
+    if (Array.isArray((parsed as { items?: unknown }).items)) {
+      return (parsed as { items: T[] }).items
+    }
+    if (Array.isArray((parsed as { ids?: unknown }).ids)) {
+      return (parsed as { ids: T[] }).ids
+    }
+    if (Array.isArray((parsed as { data?: unknown }).data)) {
+      return (parsed as { data: T[] }).data
+    }
+  }
+  return null
+}
+
+function safeStorageGet(key: string): string | null {
+  try {
+    return localStorage.getItem(key)
+  } catch {
+    return null
+  }
+}
+
+function safeStorageSet(key: string, value: string) {
+  try {
+    localStorage.setItem(key, value)
+  } catch {
+    // ignore quota / restricted storage errors
+  }
+}
+
+function safeStorageRemove(key: string) {
+  try {
+    localStorage.removeItem(key)
+  } catch {
+    // ignore restricted storage errors
+  }
+}
+
 // ─── LocalStorage Helpers ─────────────────────────────────────────────────────
 function cleanupLegacySeedsOnce() {
   try {
-    if (localStorage.getItem(STORAGE_KEYS.legacyCleaned) === '1') return
+    if (safeStorageGet(STORAGE_KEYS.legacyCleaned) === '1') return
 
-    const rawOrders = localStorage.getItem(STORAGE_KEYS.orders)
-    if (rawOrders !== null) {
-      const parsedOrders = JSON.parse(rawOrders)
-      if (Array.isArray(parsedOrders)) {
-        const cleanedOrders = parsedOrders.filter(
-          (o: AdminOrder) => !LEGACY_SEED_ORDER_IDS.has(o?.orderId)
-        )
-        if (cleanedOrders.length !== parsedOrders.length) {
-          localStorage.setItem(STORAGE_KEYS.orders, JSON.stringify(cleanedOrders))
-        }
+    const parsedOrders = extractStoredList<AdminOrder>(safeStorageGet(STORAGE_KEYS.orders))
+    if (parsedOrders) {
+      const cleanedOrders = parsedOrders.filter(
+        (o: AdminOrder) => o && typeof o.orderId === 'string' && !LEGACY_SEED_ORDER_IDS.has(o.orderId)
+      )
+      if (cleanedOrders.length !== parsedOrders.length) {
+        safeStorageSet(STORAGE_KEYS.orders, JSON.stringify(cleanedOrders))
       }
     }
 
-    const rawMessages = localStorage.getItem(STORAGE_KEYS.messages)
-    if (rawMessages !== null) {
-      const parsedMessages = JSON.parse(rawMessages)
-      if (Array.isArray(parsedMessages)) {
-        const cleanedMessages = parsedMessages.filter(
-          (m: AdminMessage) => !LEGACY_SEED_MESSAGE_IDS.has(m?.id)
-        )
-        if (cleanedMessages.length !== parsedMessages.length) {
-          localStorage.setItem(STORAGE_KEYS.messages, JSON.stringify(cleanedMessages))
-        }
+    const parsedMessages = extractStoredList<AdminMessage>(safeStorageGet(STORAGE_KEYS.messages))
+    if (parsedMessages) {
+      const cleanedMessages = parsedMessages.filter(
+        (m: AdminMessage) => m && typeof m.id === 'string' && !LEGACY_SEED_MESSAGE_IDS.has(m.id)
+      )
+      if (cleanedMessages.length !== parsedMessages.length) {
+        safeStorageSet(STORAGE_KEYS.messages, JSON.stringify(cleanedMessages))
       }
     }
 
-    localStorage.setItem(STORAGE_KEYS.legacyCleaned, '1')
+    safeStorageSet(STORAGE_KEYS.legacyCleaned, '1')
   } catch {
     // ignore storage cleanup errors
   }
@@ -203,13 +239,13 @@ function readOrSeed<T>(key: string, seed: T[]): T[] {
     if (key === STORAGE_KEYS.orders || key === STORAGE_KEYS.messages) {
       cleanupLegacySeedsOnce()
     }
-    const raw = localStorage.getItem(key)
+    const raw = safeStorageGet(key)
     if (raw === null) {
-      localStorage.setItem(key, JSON.stringify(seed))
+      safeStorageSet(key, JSON.stringify(seed))
       return seed
     }
-    const parsed = JSON.parse(raw)
-    return Array.isArray(parsed) ? parsed : seed
+    const parsed = extractStoredList<T>(raw)
+    return parsed ?? seed
   } catch {
     return seed
   }
@@ -304,14 +340,10 @@ export async function getAdminSession(): Promise<AdminSession | null> {
         mode: 'supabase',
         signedInAt: data.session?.user.last_sign_in_at || new Date().toISOString(),
       }
-      try {
-        localStorage.setItem(STORAGE_KEYS.session, JSON.stringify(session))
-      } catch {
-        // ignore
-      }
+      safeStorageSet(STORAGE_KEYS.session, JSON.stringify(session))
       return session
     }
-    localStorage.removeItem(STORAGE_KEYS.session)
+    safeStorageRemove(STORAGE_KEYS.session)
     return null
   }
   return getDemoSession()
@@ -333,7 +365,7 @@ export async function signInAdmin(email: string, password: string): Promise<Admi
       mode: 'supabase',
       signedInAt: new Date().toISOString(),
     }
-    localStorage.setItem(STORAGE_KEYS.session, JSON.stringify(session))
+    safeStorageSet(STORAGE_KEYS.session, JSON.stringify(session))
     window.dispatchEvent(new CustomEvent(AUTH_EVENT, { detail: { session } }))
     return session
   }
@@ -347,7 +379,7 @@ export async function signInAdmin(email: string, password: string): Promise<Admi
       mode: 'demo',
       signedInAt: new Date().toISOString(),
     }
-    localStorage.setItem(STORAGE_KEYS.session, JSON.stringify(session))
+    safeStorageSet(STORAGE_KEYS.session, JSON.stringify(session))
     window.dispatchEvent(new CustomEvent(AUTH_EVENT, { detail: { session } }))
     return session
   }
@@ -359,7 +391,7 @@ export async function signOutAdmin(): Promise<void> {
   if (supabaseClient) {
     await supabaseClient.auth.signOut()
   }
-  localStorage.removeItem(STORAGE_KEYS.session)
+  safeStorageRemove(STORAGE_KEYS.session)
   window.dispatchEvent(new CustomEvent(AUTH_EVENT, { detail: { session: null } }))
 }
 
@@ -412,6 +444,50 @@ function mapSupabaseOrderRow(row: any): AdminOrder {
   }
 }
 
+function normalizeStoredOrder(rawOrder: any): AdminOrder | null {
+  if (!rawOrder || typeof rawOrder !== 'object' || typeof rawOrder.orderId !== 'string') {
+    return null
+  }
+  const shippingRaw = rawOrder.shipping && typeof rawOrder.shipping === 'object' ? rawOrder.shipping : {}
+  const order: AdminOrder = {
+    orderId: rawOrder.orderId,
+    transactionRef: String(rawOrder.transactionRef || ''),
+    placedAt: String(rawOrder.placedAt || formatTrackingTimestamp(rawOrder.createdAt)),
+    createdAt: String(rawOrder.createdAt || new Date().toISOString()),
+    paymentMethod: String(rawOrder.paymentMethod || ''),
+    shipping: {
+      fullName: String(shippingRaw.fullName || ''),
+      email: String(shippingRaw.email || ''),
+      phone: String(shippingRaw.phone || ''),
+      address: String(shippingRaw.address || ''),
+      city: String(shippingRaw.city || ''),
+      state: String(shippingRaw.state || ''),
+      pinCode: String(shippingRaw.pinCode || ''),
+    },
+    items: Array.isArray(rawOrder.items) ? rawOrder.items : [],
+    subtotal: Number(rawOrder.subtotal) || 0,
+    discount: Number(rawOrder.discount) || 0,
+    promoCode: rawOrder.promoCode ? String(rawOrder.promoCode) : null,
+    grandTotal: Number(rawOrder.grandTotal) || 0,
+    status: ORDER_VALID_STATUSES.has(rawOrder.status) ? rawOrder.status : 'Processing',
+    statusHistory:
+      rawOrder.statusHistory && typeof rawOrder.statusHistory === 'object'
+        ? rawOrder.statusHistory
+        : undefined,
+    cancelReason: rawOrder.cancelReason ? String(rawOrder.cancelReason) : undefined,
+  }
+  order.statusHistory = normalizeOrderHistory(order)
+  return order
+}
+
+const ORDER_VALID_STATUSES = new Set<OrderStatus>([
+  'Processing',
+  'Packed',
+  'Shipped',
+  'Delivered',
+  'Cancelled',
+])
+
 export async function getOrders(): Promise<AdminOrder[]> {
   if (supabaseClient) {
     const { data, error } = await supabaseClient
@@ -421,10 +497,9 @@ export async function getOrders(): Promise<AdminOrder[]> {
     if (error) throw new Error(error.message)
     return (data || []).map(mapSupabaseOrderRow)
   }
-  return readOrSeed<AdminOrder>(STORAGE_KEYS.orders, []).map((order) => ({
-    ...order,
-    statusHistory: normalizeOrderHistory(order),
-  }))
+  return readOrSeed<AdminOrder>(STORAGE_KEYS.orders, [])
+    .map(normalizeStoredOrder)
+    .filter((o): o is AdminOrder => o !== null)
 }
 
 export async function getOrderById(orderId: string): Promise<AdminOrder | null> {
@@ -478,15 +553,28 @@ export async function findOrdersByQuery(rawQuery: string): Promise<AdminOrder[]>
     .sort((a, b) => Date.parse(b.createdAt || '') - Date.parse(a.createdAt || ''))
 }
 
+function readUserOrderIds(): { initialized: boolean; ids: string[] } {
+  try {
+    const raw = safeStorageGet(STORAGE_KEYS.userOrderIds)
+    if (raw === null) return { initialized: false, ids: [] }
+    const extracted = extractStoredList<unknown>(raw)
+    if (!extracted) return { initialized: true, ids: [] }
+    const ids = extracted
+      .map((entry) => (typeof entry === 'string' ? entry.trim() : ''))
+      .filter(Boolean)
+    return { initialized: true, ids }
+  } catch {
+    return { initialized: true, ids: [] }
+  }
+}
+
 export function recordUserOrderId(orderId: string) {
   const cleanId = orderId.trim()
   if (!cleanId) return
   try {
-    const raw = localStorage.getItem(STORAGE_KEYS.userOrderIds)
-    const existing: string[] = raw ? JSON.parse(raw) : []
-    const list = Array.isArray(existing) ? existing : []
-    const deduped = [cleanId, ...list.filter((id) => id.toUpperCase() !== cleanId.toUpperCase())].slice(0, 20)
-    localStorage.setItem(STORAGE_KEYS.userOrderIds, JSON.stringify(deduped))
+    const { ids } = readUserOrderIds()
+    const deduped = [cleanId, ...ids.filter((id) => id.toUpperCase() !== cleanId.toUpperCase())]
+    safeStorageSet(STORAGE_KEYS.userOrderIds, JSON.stringify(deduped))
     window.dispatchEvent(new CustomEvent(STORE_EVENT, { detail: { key: 'userOrderIds' } }))
   } catch {
     // ignore storage errors
@@ -494,14 +582,7 @@ export function recordUserOrderId(orderId: string) {
 }
 
 export async function getUserRecentOrders(): Promise<AdminOrder[]> {
-  let savedIds: string[] = []
-  try {
-    const raw = localStorage.getItem(STORAGE_KEYS.userOrderIds)
-    const parsed = raw ? JSON.parse(raw) : []
-    if (Array.isArray(parsed)) savedIds = parsed.filter((x) => typeof x === 'string' && x.trim())
-  } catch {
-    savedIds = []
-  }
+  const { initialized, ids: savedIds } = readUserOrderIds()
 
   if (supabaseClient) {
     if (savedIds.length === 0) return []
@@ -511,27 +592,39 @@ export async function getUserRecentOrders(): Promise<AdminOrder[]> {
       .in('order_id', savedIds)
       .order('created_at', { ascending: false })
     if (error) return []
-    return (data || []).map(mapSupabaseOrderRow)
+    const rows = (data || []).map(mapSupabaseOrderRow)
+    const byUpper = new Map(rows.map((r) => [r.orderId.toUpperCase(), r]))
+    const ordered: AdminOrder[] = []
+    for (const id of savedIds) {
+      const match = byUpper.get(id.toUpperCase())
+      if (match) ordered.push(match)
+    }
+    for (const row of rows) {
+      if (!ordered.some((o) => o.orderId.toUpperCase() === row.orderId.toUpperCase())) {
+        ordered.push(row)
+      }
+    }
+    return ordered
   }
 
   const allOrders = await getOrders()
-  if (savedIds.length === 0) {
-    // Existing real locally placed orders before nomad_my_order_ids tracking was added
-    return allOrders.slice(0, 10)
+  // One-time backfill for orders already placed locally on this device before nomad_my_order_ids existed
+  if (!initialized && allOrders.length > 0) {
+    const initialIds = allOrders.map((o) => o.orderId)
+    safeStorageSet(STORAGE_KEYS.userOrderIds, JSON.stringify(initialIds))
+    return allOrders
   }
+
+  if (savedIds.length === 0) return []
   const byUpper = new Map(allOrders.map((o) => [o.orderId.toUpperCase(), o]))
   const matched: AdminOrder[] = []
   for (const id of savedIds) {
     const found = byUpper.get(id.toUpperCase())
-    if (found) matched.push(found)
-  }
-  // Include any other locally placed orders not yet in savedIds (newest first)
-  for (const order of allOrders) {
-    if (!matched.some((m) => m.orderId.toUpperCase() === order.orderId.toUpperCase())) {
-      matched.push(order)
+    if (found && !matched.some((m) => m.orderId.toUpperCase() === found.orderId.toUpperCase())) {
+      matched.push(found)
     }
   }
-  return matched.slice(0, 10)
+  return matched
 }
 
 export async function addOrder(

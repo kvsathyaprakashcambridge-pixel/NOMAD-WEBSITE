@@ -3,50 +3,29 @@ import { useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { useCart } from '../context/CartContext'
 import { adminStore } from '../lib/adminStore.ts'
+import {
+  INDIAN_STATES,
+  collapseSpaces,
+  sanitizePhoneInput,
+  sanitizeDigits,
+  focusFirstInvalid,
+  validatePersonName,
+  validateEmail,
+  validateIndianMobile,
+  validateStreetAddress,
+  validateCity,
+  validateIndianState,
+  validatePinCode,
+  validateUpiId,
+  validateCardNumber,
+  validateCardExpiry,
+  validateCardCvv,
+} from '../lib/validation.ts'
 import ProductPrice from '../components/ProductPrice'
 import PaymentMethodSelector from '../components/checkout/PaymentMethodSelector'
 import PaymentSummary from '../components/checkout/PaymentSummary'
 import { resolveCatalogProduct } from '../data/productCatalog'
 import '../styles/checkout.css'
-
-const INDIAN_STATES = [
-  'Andhra Pradesh',
-  'Arunachal Pradesh',
-  'Assam',
-  'Bihar',
-  'Chhattisgarh',
-  'Goa',
-  'Gujarat',
-  'Haryana',
-  'Himachal Pradesh',
-  'Jharkhand',
-  'Karnataka',
-  'Kerala',
-  'Madhya Pradesh',
-  'Maharashtra',
-  'Manipur',
-  'Meghalaya',
-  'Mizoram',
-  'Nagaland',
-  'Odisha',
-  'Punjab',
-  'Rajasthan',
-  'Sikkim',
-  'Tamil Nadu',
-  'Telangana',
-  'Tripura',
-  'Uttar Pradesh',
-  'Uttarakhand',
-  'West Bengal',
-  'Andaman and Nicobar Islands',
-  'Chandigarh',
-  'Dadra and Nagar Haveli and Daman and Diu',
-  'Delhi',
-  'Jammu and Kashmir',
-  'Ladakh',
-  'Lakshadweep',
-  'Puducherry',
-]
 
 const PROCESSING_STEPS = [
   'Connecting to payment gateway...',
@@ -142,14 +121,55 @@ export default function Checkout() {
   const discount = appliedPromo ? Math.round(totalPrice * (appliedPromo.discountPercent / 100)) : 0
   const grandTotal = Math.max(0, totalPrice - discount)
 
-  const clearFieldError = (field) => {
-    setErrors(prev => (prev[field] ? { ...prev, [field]: '' } : prev))
+  const validateSingleShippingField = (field, value) => {
+    switch (field) {
+      case 'fullName': return validatePersonName(value, 'Full name')
+      case 'email': return validateEmail(value)
+      case 'phone': return validateIndianMobile(value)
+      case 'address': return validateStreetAddress(value)
+      case 'city': return validateCity(value)
+      case 'state': return validateIndianState(value)
+      case 'pinCode': return validatePinCode(value)
+      default: return ''
+    }
+  }
+
+  const clearFieldError = (field, nextValue) => {
+    setErrors(prev => {
+      if (!prev[field]) return prev
+      if (nextValue === undefined) return { ...prev, [field]: '' }
+      let msg = ''
+      if (field === 'upiId') msg = validateUpiId(nextValue)
+      else if (field === 'cardNumber') msg = validateCardNumber(nextValue)
+      else if (field === 'cardExpiry') msg = validateCardExpiry(nextValue)
+      else if (field === 'cardCvv') msg = validateCardCvv(nextValue)
+      else if (field === 'cardName') msg = validatePersonName(nextValue, 'Name on card')
+      else msg = validateSingleShippingField(field, nextValue)
+      return msg ? prev : { ...prev, [field]: '' }
+    })
   }
 
   const handleShippingChange = (e) => {
     const { name, value } = e.target
-    setShipping(prev => ({ ...prev, [name]: value }))
-    clearFieldError(name)
+    const nextValue = name === 'phone' ? sanitizePhoneInput(value) : value
+    setShipping(prev => ({ ...prev, [name]: nextValue }))
+    clearFieldError(name, nextValue)
+  }
+
+  const handleShippingBlur = (e) => {
+    const { name, value } = e.target
+    let trimmed = value
+    if (name === 'email') trimmed = value.trim().toLowerCase()
+    else if (name === 'fullName' || name === 'address' || name === 'city') trimmed = collapseSpaces(value)
+    else trimmed = value.trim()
+
+    if (trimmed !== value) {
+      setShipping(prev => ({ ...prev, [name]: trimmed }))
+    }
+    if (errors[name] || trimmed) {
+      const msg = validateSingleShippingField(name, trimmed)
+      setErrors(prev => ({ ...prev, [name]: msg }))
+    }
   }
 
   const handleApplyPromo = async () => {
@@ -182,60 +202,42 @@ export default function Checkout() {
   const validateAll = () => {
     const nextErrors = {}
 
-    if (!shipping.fullName.trim()) {
-      nextErrors.fullName = 'Full name is required.'
-    }
+    const fullNameErr = validatePersonName(shipping.fullName, 'Full name')
+    if (fullNameErr) nextErrors.fullName = fullNameErr
 
-    if (!shipping.email.trim()) {
-      nextErrors.email = 'Email address is required.'
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(shipping.email.trim())) {
-      nextErrors.email = 'Enter a valid email address.'
-    }
+    const emailErr = validateEmail(shipping.email)
+    if (emailErr) nextErrors.email = emailErr
 
-    const normalizedPhone = shipping.phone.replace(/[\s-]/g, '').replace(/^\+91/, '')
-    if (!shipping.phone.trim()) {
-      nextErrors.phone = 'Phone number is required.'
-    } else if (!/^[6-9]\d{9}$/.test(normalizedPhone)) {
-      nextErrors.phone = 'Enter a valid 10-digit Indian mobile number.'
-    }
+    const phoneErr = validateIndianMobile(shipping.phone)
+    if (phoneErr) nextErrors.phone = phoneErr
 
-    if (!shipping.address.trim()) {
-      nextErrors.address = 'Street address is required.'
-    }
-    if (!shipping.city.trim()) {
-      nextErrors.city = 'City is required.'
-    }
-    if (!shipping.state) {
-      nextErrors.state = 'Please select a state.'
-    }
+    const addressErr = validateStreetAddress(shipping.address)
+    if (addressErr) nextErrors.address = addressErr
 
-    const normalizedPin = shipping.pinCode.trim()
-    if (!normalizedPin) {
-      nextErrors.pinCode = 'PIN code is required.'
-    } else if (!/^[1-9]\d{5}$/.test(normalizedPin)) {
-      nextErrors.pinCode = 'Enter a valid 6-digit Indian PIN code.'
-    }
+    const cityErr = validateCity(shipping.city)
+    if (cityErr) nextErrors.city = cityErr
+
+    const stateErr = validateIndianState(shipping.state)
+    if (stateErr) nextErrors.state = stateErr
+
+    const pinErr = validatePinCode(shipping.pinCode)
+    if (pinErr) nextErrors.pinCode = pinErr
 
     if (paymentTab === 'upi') {
-      if (!upiId.trim()) {
-        nextErrors.upiId = 'UPI ID is required.'
-      } else if (!/^[a-zA-Z0-9._-]{2,}@[a-zA-Z]{2,}$/.test(upiId.trim())) {
-        nextErrors.upiId = 'Enter a valid UPI ID (e.g., nomad@okaxis).'
-      }
+      const upiErr = validateUpiId(upiId)
+      if (upiErr) nextErrors.upiId = upiErr
     } else if (paymentTab === 'card') {
-      const cardDigits = card.number.replace(/\D/g, '')
-      if (cardDigits.length !== 16) {
-        nextErrors.cardNumber = 'Enter a valid 16-digit card number.'
-      }
-      if (!/^(0[1-9]|1[0-2])\/\d{2}$/.test(card.expiry.trim())) {
-        nextErrors.cardExpiry = 'Enter a valid MM/YY expiry.'
-      }
-      if (!/^\d{3}$/.test(card.cvv.trim())) {
-        nextErrors.cardCvv = 'Enter a valid 3-digit CVV.'
-      }
-      if (!card.name.trim()) {
-        nextErrors.cardName = 'Name on card is required.'
-      }
+      const cardNumErr = validateCardNumber(card.number)
+      if (cardNumErr) nextErrors.cardNumber = cardNumErr
+
+      const expErr = validateCardExpiry(card.expiry)
+      if (expErr) nextErrors.cardExpiry = expErr
+
+      const cvvErr = validateCardCvv(card.cvv)
+      if (cvvErr) nextErrors.cardCvv = cvvErr
+
+      const cardNameErr = validatePersonName(card.name, 'Name on card')
+      if (cardNameErr) nextErrors.cardName = cardNameErr
     } else if (paymentTab === 'netbanking') {
       if (!bank) {
         nextErrors.bank = 'Select your bank.'
@@ -259,16 +261,21 @@ export default function Checkout() {
     e.preventDefault()
     if (processing || items.length === 0) return
 
+    const trimmedShipping = {
+      fullName: collapseSpaces(shipping.fullName),
+      email: shipping.email.trim().toLowerCase(),
+      phone: shipping.phone.trim(),
+      address: collapseSpaces(shipping.address),
+      city: collapseSpaces(shipping.city),
+      state: shipping.state.trim(),
+      pinCode: shipping.pinCode.trim(),
+    }
+    setShipping(trimmedShipping)
+
     const nextErrors = validateAll()
     setErrors(nextErrors)
     if (Object.keys(nextErrors).length > 0) {
-      requestAnimationFrame(() => {
-        const firstInvalid = document.querySelector('.checkout-page [aria-invalid="true"]')
-        if (firstInvalid) {
-          firstInvalid.scrollIntoView({ behavior: 'smooth', block: 'center' })
-          firstInvalid.focus({ preventScroll: true })
-        }
-      })
+      focusFirstInvalid('.checkout-page')
       return
     }
 
@@ -283,7 +290,7 @@ export default function Checkout() {
         timeStyle: 'short',
       }),
       paymentMethod: getPaymentSummaryLabel(),
-      shipping: { ...shipping },
+      shipping: trimmedShipping,
       items: items.map(item => {
         const resolved = resolveCatalogProduct(item)
         return {
@@ -516,6 +523,7 @@ export default function Checkout() {
                       placeholder="Aarav Sharma"
                       value={shipping.fullName}
                       onChange={handleShippingChange}
+                      onBlur={handleShippingBlur}
                       aria-invalid={!!errors.fullName}
                     />
                     <span className="checkout-error" aria-live="polite">{errors.fullName || ''}</span>
@@ -532,6 +540,7 @@ export default function Checkout() {
                       placeholder="aarav@example.com"
                       value={shipping.email}
                       onChange={handleShippingChange}
+                      onBlur={handleShippingBlur}
                       aria-invalid={!!errors.email}
                     />
                     <span className="checkout-error" aria-live="polite">{errors.email || ''}</span>
@@ -543,11 +552,13 @@ export default function Checkout() {
                       id="checkout-phone"
                       name="phone"
                       type="tel"
+                      inputMode="numeric"
                       autoComplete="tel"
                       className="checkout-input"
                       placeholder="98765 43210"
                       value={shipping.phone}
                       onChange={handleShippingChange}
+                      onBlur={handleShippingBlur}
                       aria-invalid={!!errors.phone}
                     />
                     <span className="checkout-error" aria-live="polite">{errors.phone || ''}</span>
@@ -564,6 +575,7 @@ export default function Checkout() {
                       placeholder="12th Main Road, Indiranagar"
                       value={shipping.address}
                       onChange={handleShippingChange}
+                      onBlur={handleShippingBlur}
                       aria-invalid={!!errors.address}
                     />
                     <span className="checkout-error" aria-live="polite">{errors.address || ''}</span>
@@ -580,6 +592,7 @@ export default function Checkout() {
                       placeholder="Bengaluru"
                       value={shipping.city}
                       onChange={handleShippingChange}
+                      onBlur={handleShippingBlur}
                       aria-invalid={!!errors.city}
                     />
                     <span className="checkout-error" aria-live="polite">{errors.city || ''}</span>
@@ -593,6 +606,7 @@ export default function Checkout() {
                       className="checkout-select"
                       value={shipping.state}
                       onChange={handleShippingChange}
+                      onBlur={handleShippingBlur}
                       aria-invalid={!!errors.state}
                     >
                       <option value="">Select state</option>
@@ -616,10 +630,11 @@ export default function Checkout() {
                       placeholder="560038"
                       value={shipping.pinCode}
                       onChange={(e) => {
-                        const digits = e.target.value.replace(/\D/g, '').slice(0, 6)
+                        const digits = sanitizeDigits(e.target.value, 6)
                         setShipping(prev => ({ ...prev, pinCode: digits }))
-                        clearFieldError('pinCode')
+                        clearFieldError('pinCode', digits)
                       }}
+                      onBlur={handleShippingBlur}
                       aria-invalid={!!errors.pinCode}
                     />
                     <span className="checkout-error" aria-live="polite">{errors.pinCode || ''}</span>

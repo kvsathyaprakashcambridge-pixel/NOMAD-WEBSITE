@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useMemo } from 'react'
 import { useSearchParams, Link } from 'react-router-dom'
 import { adminStore, STORE_EVENT, normalizeOrderHistory } from '../lib/adminStore.ts'
+import { validateTrackQuery, focusFirstInvalid } from '../lib/validation.ts'
 import { resolveCatalogProduct } from '../data/productCatalog'
 import OrderTracking from '../components/ui/OrderTracking.tsx'
 import ProductPrice from '../components/ProductPrice'
@@ -202,11 +203,14 @@ export default function Track() {
   const handleSubmit = (e) => {
     e.preventDefault()
     const cleanQuery = queryInput.trim()
-    if (!cleanQuery) {
+    setQueryInput(cleanQuery)
+    const err = validateTrackQuery(cleanQuery)
+    if (err) {
       setMatchedOrders([])
       setSelectedOrderId('')
       setHasSearched(false)
-      setLookupError('Enter an Order ID (e.g. NMD-2026-2928) or your Email address.')
+      setLookupError(err)
+      focusFirstInvalid('.track-lookup-card')
       return
     }
     setSearchParams({ order: cleanQuery })
@@ -249,8 +253,13 @@ export default function Track() {
                 placeholder="e.g. NMD-2026-2928 or aarav@example.com"
                 value={queryInput}
                 onChange={(e) => {
-                  setQueryInput(e.target.value)
-                  if (lookupError) setLookupError('')
+                  const val = e.target.value
+                  setQueryInput(val)
+                  if (lookupError && !validateTrackQuery(val)) setLookupError('')
+                }}
+                onBlur={(e) => {
+                  const trimmed = e.target.value.trim()
+                  if (trimmed !== queryInput) setQueryInput(trimmed)
                 }}
                 aria-invalid={Boolean(lookupError)}
               />
@@ -320,7 +329,7 @@ export default function Track() {
                     key={order.orderId}
                     type="button"
                     className={`track-match-pill${isCurrent ? ' is-active' : ''}`}
-                    onClick={() => setSelectedOrderId(order.orderId)}
+                    onClick={() => handleSelectOrderCard(order.orderId)}
                   >
                     <span>{order.orderId}</span>
                     <span className="track-match-pill-meta">

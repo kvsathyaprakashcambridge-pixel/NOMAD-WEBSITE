@@ -1,5 +1,6 @@
 import { useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
+import { collapseSpaces, sanitizeDigits } from '../../lib/validation.ts'
 import { PaymentProviderIcon } from './PaymentIcons'
 
 const UPI_APPS = ['Google Pay', 'PhonePe', 'Paytm']
@@ -162,8 +163,13 @@ export default function PaymentMethodSelector({
                               placeholder="nomad@okaxis"
                               value={upiId}
                               onChange={(e) => {
-                                onChangeUpiId(e.target.value)
-                                clearFieldError('upiId')
+                                const val = e.target.value.replace(/\s/g, '')
+                                onChangeUpiId(val)
+                                clearFieldError('upiId', val)
+                              }}
+                              onBlur={(e) => {
+                                const trimmed = e.target.value.trim()
+                                if (trimmed !== upiId) onChangeUpiId(trimmed)
                               }}
                               aria-invalid={!!errors.upiId}
                             />
@@ -192,8 +198,9 @@ export default function PaymentMethodSelector({
                                 placeholder="XXXX XXXX XXXX XXXX"
                                 value={card.number}
                                 onChange={(e) => {
-                                  onChangeCard({ ...card, number: formatCardNumber(e.target.value) })
-                                  clearFieldError('cardNumber')
+                                  const formatted = formatCardNumber(e.target.value)
+                                  onChangeCard({ ...card, number: formatted })
+                                  clearFieldError('cardNumber', formatted)
                                 }}
                                 aria-invalid={!!errors.cardNumber}
                               />
@@ -215,8 +222,9 @@ export default function PaymentMethodSelector({
                                 placeholder="12/28"
                                 value={card.expiry}
                                 onChange={(e) => {
-                                  onChangeCard({ ...card, expiry: formatExpiry(e.target.value) })
-                                  clearFieldError('cardExpiry')
+                                  const formatted = formatExpiry(e.target.value)
+                                  onChangeCard({ ...card, expiry: formatted })
+                                  clearFieldError('cardExpiry', formatted)
                                 }}
                                 aria-invalid={!!errors.cardExpiry}
                               />
@@ -238,9 +246,9 @@ export default function PaymentMethodSelector({
                                 placeholder="123"
                                 value={card.cvv}
                                 onChange={(e) => {
-                                  const digits = e.target.value.replace(/\D/g, '').slice(0, 3)
+                                  const digits = sanitizeDigits(e.target.value, 3)
                                   onChangeCard({ ...card, cvv: digits })
-                                  clearFieldError('cardCvv')
+                                  clearFieldError('cardCvv', digits)
                                 }}
                                 aria-invalid={!!errors.cardCvv}
                               />
@@ -261,7 +269,11 @@ export default function PaymentMethodSelector({
                                 value={card.name}
                                 onChange={(e) => {
                                   onChangeCard({ ...card, name: e.target.value })
-                                  clearFieldError('cardName')
+                                  clearFieldError('cardName', e.target.value)
+                                }}
+                                onBlur={(e) => {
+                                  const clean = collapseSpaces(e.target.value)
+                                  if (clean !== card.name) onChangeCard({ ...card, name: clean })
                                 }}
                                 aria-invalid={!!errors.cardName}
                               />

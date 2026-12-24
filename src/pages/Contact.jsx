@@ -1,6 +1,15 @@
 import { useState, useEffect } from 'react'
 import { useLocation } from 'react-router-dom'
 import { adminStore } from '../lib/adminStore.ts'
+import {
+  SUPPORT_TOPICS,
+  collapseSpaces,
+  focusFirstInvalid,
+  validatePersonName,
+  validateEmail,
+  validateContactTopic,
+  validateContactMessage,
+} from '../lib/validation.ts'
 
 const FAQ_ITEMS = [
   { q: 'Is NOMAD X1 waterproof?', a: 'It is designed to resist light rain and accidental spills, but it is not intended for complete water immersion.' },
@@ -8,14 +17,6 @@ const FAQ_ITEMS = [
   { q: 'Can the backpack be used for travel?', a: 'Yes. Its expandable 32-litre mode is designed for short-distance and one-to-two-day travel.' },
   { q: 'Does it include a warranty?', a: 'The fictional product concept includes a two-year limited warranty.' },
   { q: 'Is this a real commercial product?', a: 'No. NOMAD X1 is a fictional product concept created for an academic website demonstration.' },
-]
-
-const SUPPORT_TOPICS = [
-  'Product question',
-  'Order & shipping support',
-  'Warranty & repairs',
-  'Partnership',
-  'General enquiry',
 ]
 
 function FAQItem({ q, a }) {
@@ -66,33 +67,54 @@ export default function Contact() {
     }
   }, [location.search])
 
+  const validateField = (field, value) => {
+    switch (field) {
+      case 'name': return validatePersonName(value, 'Full name')
+      case 'email': return validateEmail(value)
+      case 'topic': return validateContactTopic(value)
+      case 'message': return validateContactMessage(value)
+      default: return ''
+    }
+  }
+
   const validate = () => {
     const e = {}
-    if (!form.name.trim()) e.name = 'This field is required.'
-    if (!form.email.trim()) e.email = 'This field is required.'
-    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
-      e.email = 'Enter a valid email address.'
-    }
-    if (!form.topic) e.topic = 'Please select a topic.'
-    if (!form.message.trim()) e.message = 'This field is required.'
+    const nameErr = validatePersonName(form.name, 'Full name')
+    if (nameErr) e.name = nameErr
+    const emailErr = validateEmail(form.email)
+    if (emailErr) e.email = emailErr
+    const topicErr = validateContactTopic(form.topic)
+    if (topicErr) e.topic = topicErr
+    const msgErr = validateContactMessage(form.message)
+    if (msgErr) e.message = msgErr
     return e
   }
 
   const handleSubmit = async (e) => {
     e.preventDefault()
     if (submitting) return
-    const errs = validate()
+    const trimmed = {
+      name: collapseSpaces(form.name),
+      email: form.email.trim().toLowerCase(),
+      topic: form.topic.trim(),
+      message: form.message.trim(),
+    }
+    setForm(trimmed)
+    const errs = {
+      ...(validatePersonName(trimmed.name, 'Full name') ? { name: validatePersonName(trimmed.name, 'Full name') } : {}),
+      ...(validateEmail(trimmed.email) ? { email: validateEmail(trimmed.email) } : {}),
+      ...(validateContactTopic(trimmed.topic) ? { topic: validateContactTopic(trimmed.topic) } : {}),
+      ...(validateContactMessage(trimmed.message) ? { message: validateContactMessage(trimmed.message) } : {}),
+    }
     setErrors(errs)
-    if (Object.keys(errs).length > 0) return
+    if (Object.keys(errs).length > 0) {
+      focusFirstInvalid('#contact-form')
+      return
+    }
 
     setSubmitting(true)
     try {
-      await adminStore.addMessage({
-        name: form.name,
-        email: form.email,
-        topic: form.topic,
-        message: form.message,
-      })
+      await adminStore.addMessage(trimmed)
       setSubmitted(true)
     } catch (err) {
       setErrors({ message: err?.message || 'Unable to send message right now.' })
@@ -104,7 +126,25 @@ export default function Contact() {
   const handleChange = (e) => {
     const { name, value } = e.target
     setForm(f => ({ ...f, [name]: value }))
-    if (errors[name]) setErrors(er => ({ ...er, [name]: '' }))
+    if (errors[name] && !validateField(name, value)) {
+      setErrors(er => ({ ...er, [name]: '' }))
+    }
+  }
+
+  const handleBlur = (e) => {
+    const { name, value } = e.target
+    const trimmed = name === 'email'
+      ? value.trim().toLowerCase()
+      : name === 'name'
+        ? collapseSpaces(value)
+        : value.trim()
+    if (trimmed !== value) {
+      setForm(f => ({ ...f, [name]: trimmed }))
+    }
+    if (errors[name] || trimmed) {
+      const msg = validateField(name, trimmed)
+      setErrors(er => ({ ...er, [name]: msg }))
+    }
   }
 
   return (
@@ -136,6 +176,7 @@ export default function Contact() {
                     required
                     value={form.name}
                     onChange={handleChange}
+                    onBlur={handleBlur}
                     aria-invalid={!!errors.name}
                   />
                   <span className="field-error" aria-live="polite">{errors.name || ''}</span>
@@ -152,6 +193,7 @@ export default function Contact() {
                     required
                     value={form.email}
                     onChange={handleChange}
+                    onBlur={handleBlur}
                     aria-invalid={!!errors.email}
                   />
                   <span className="field-error" aria-live="polite">{errors.email || ''}</span>
@@ -166,6 +208,7 @@ export default function Contact() {
                     required
                     value={form.topic}
                     onChange={handleChange}
+                    onBlur={handleBlur}
                     aria-invalid={!!errors.topic}
                   >
                     <option value="">Choose a topic</option>
@@ -186,9 +229,23 @@ export default function Contact() {
                     placeholder="Tell us how we can help."
                     value={form.message}
                     onChange={handleChange}
+                    onBlur={handleBlur}
                     aria-invalid={!!errors.message}
                   />
-                  <span className="field-error" aria-live="polite">{errors.message || ''}</span>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '12px' }}>
+                    <span className="field-error" aria-live="polite">{errors.message || ''}</span>
+                    <span
+                      style={{
+                        fontSize: '0.76rem',
+                        fontWeight: 600,
+                        fontVariantNumeric: 'tabular-nums',
+                        color: form.message.trim().length > 1000 ? '#b93829' : '#656a63',
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      {form.message.trim().length} / 1000
+                    </span>
+                  </div>
                 </div>
 
                 {/* Submit */}

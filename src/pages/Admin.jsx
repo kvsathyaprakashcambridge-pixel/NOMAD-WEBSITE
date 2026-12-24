@@ -2,6 +2,14 @@ import { useState, useEffect, useMemo } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { adminStore, STORE_EVENT } from '../lib/adminStore.ts'
+import {
+  sanitizeDigits,
+  focusFirstInvalid,
+  validateProductPrice,
+  validateProductStock,
+  validatePromoCodeInput,
+  validatePromoDiscountInput,
+} from '../lib/validation.ts'
 import arcImg from '../assets/replace arc.webp'
 import vectorImg from '../assets/replace vector.webp'
 import ridgeImg from '../assets/replace ridge.webp'
@@ -222,14 +230,16 @@ export default function Admin() {
   const [messagePage, setMessagePage] = useState(1)
   const [messagePerPage, setMessagePerPage] = useState(10)
 
-  // Products draft edits
+  // Products draft edits & errors
   const [productDrafts, setProductDrafts] = useState({})
+  const [productErrors, setProductErrors] = useState({})
   const [savedProductId, setSavedProductId] = useState('')
 
   // Promo form state
   const [newPromoCode, setNewPromoCode] = useState('')
   const [newPromoDiscount, setNewPromoDiscount] = useState('15')
   const [newPromoActive, setNewPromoActive] = useState(true)
+  const [promoFieldErrors, setPromoFieldErrors] = useState({ code: '', discount: '' })
   const [promoFormError, setPromoFormError] = useState('')
 
   const loadAllData = async () => {
@@ -503,22 +513,66 @@ export default function Admin() {
 
   // ─── Product Actions ────────────────────────────────────────────────────────
   const handleProductDraftChange = (id, field, value) => {
+    const nextValue =
+      field === 'price'
+        ? sanitizeDigits(value, 5)
+        : field === 'stock'
+          ? sanitizeDigits(value, 4)
+          : value
+
     setProductDrafts((prev) => ({
       ...prev,
       [id]: {
         ...prev[id],
-        [field]: value,
+        [field]: nextValue,
       },
     }))
+
+    if (field === 'price' || field === 'stock') {
+      setProductErrors((prev) => {
+        const current = prev[id]
+        if (!current?.[field]) return prev
+        const msg = field === 'price'
+          ? validateProductPrice(nextValue)
+          : validateProductStock(nextValue)
+        return msg ? prev : { ...prev, [id]: { ...current, [field]: '' } }
+      })
+    }
+  }
+
+  const handleProductFieldBlur = (id, field) => {
+    const draft = productDrafts[id]
+    if (!draft) return
+    const val = String(draft[field] ?? '').trim()
+    const msg = field === 'price' ? validateProductPrice(val) : validateProductStock(val)
+    if (msg || productErrors[id]?.[field]) {
+      setProductErrors((prev) => ({
+        ...prev,
+        [id]: { ...(prev[id] || {}), [field]: msg },
+      }))
+    }
   }
 
   const handleSaveProduct = async (productId) => {
     const draft = productDrafts[productId]
     if (!draft) return
-    const price = Math.max(0, parseInt(draft.price, 10) || 0)
-    const stock = Math.max(0, parseInt(draft.stock, 10) || 0)
+
+    const priceErr = validateProductPrice(draft.price)
+    const stockErr = validateProductStock(draft.stock)
+    if (priceErr || stockErr) {
+      setProductErrors((prev) => ({
+        ...prev,
+        [productId]: { price: priceErr, stock: stockErr },
+      }))
+      focusFirstInvalid(`.admin-product-card[data-product-id="${productId}"]`)
+      return
+    }
+
+    const price = parseInt(draft.price, 10)
+    const stock = parseInt(draft.stock, 10)
     const status = stock === 0 ? 'out_of_stock' : draft.status
 
+    setProductErrors((prev) => ({ ...prev, [productId]: {} }))
     const updated = await adminStore.updateProduct(productId, { price, stock, status })
     setProducts(updated)
     setProductDrafts((prev) => ({
@@ -540,17 +594,20 @@ export default function Admin() {
     e.preventDefault()
     setPromoFormError('')
     const code = newPromoCode.trim().toUpperCase()
-    const discountPercent = Number(newPromoDiscount)
+    setNewPromoCode(code)
 
-    if (!code || !/^[A-Z0-9_-]{3,20}$/.test(code)) {
-      setPromoFormError('Enter an alphanumeric promo code (3–20 characters).')
+    const existingCodes = promos.map((p) => p.code)
+    const codeErr = validatePromoCodeInput(code, existingCodes)
+    const discountErr = validatePromoDiscountInput(newPromoDiscount)
+
+    setPromoFieldErrors({ code: codeErr, discount: discountErr })
+    if (codeErr || discountErr) {
+      setPromoFormError(codeErr || discountErr)
+      focusFirstInvalid('.admin-promo-form')
       return
     }
-    if (!Number.isFinite(discountPercent) || discountPercent < 1 || discountPercent > 90) {
-      setPromoFormError('Discount must be between 1% and 90%.')
-      return
-    }
 
+    const discountPercent = parseInt(newPromoDiscount, 10)
     try {
       const updated = await adminStore.addPromo({
         code,
@@ -561,8 +618,12 @@ export default function Admin() {
       setNewPromoCode('')
       setNewPromoDiscount('15')
       setNewPromoActive(true)
+      setPromoFieldErrors({ code: '', discount: '' })
+      setPromoFormError('')
     } catch (err) {
+      setPromoFieldErrors((prev) => ({ ...prev, code: err?.message || 'Duplicate or invalid code.' }))
       setPromoFormError(err?.message || 'Unable to create promo code.')
+      focusFirstInvalid('.admin-promo-form')
     }
   }
 
@@ -1060,8 +1121,9 @@ export default function Admin() {
                       stock: String(product.stock),
                       status: product.status,
                     }
+                    const errMap = productErrors[product.id] || {}
                     return (
-                      <article key={product.id} className="admin-product-card">
+                      <article key={product.id} data-product-id={product.id} className="admin-product-card">
                         <div className="admin-product-head">
                           <div className="admin-product-thumb">
                             <img src={PRODUCT_THUMBS[product.id] || obsidianImg} alt={product.name} width="72" height="72" loading="lazy" decoding="async" />
@@ -1087,11 +1149,14 @@ export default function Admin() {
                             <input
                               id={`price-${product.id}`}
                               name={`price-${product.id}`}
-                              type="number"
-                              min="0"
+                              type="text"
+                              inputMode="numeric"
+                              maxLength={5}
                               className="admin-input"
                               value={draft.price}
+                              aria-invalid={Boolean(errMap.price)}
                               onChange={(e) => handleProductDraftChange(product.id, 'price', e.target.value)}
+                              onBlur={() => handleProductFieldBlur(product.id, 'price')}
                             />
                           </div>
 
@@ -1100,11 +1165,14 @@ export default function Admin() {
                             <input
                               id={`stock-${product.id}`}
                               name={`stock-${product.id}`}
-                              type="number"
-                              min="0"
+                              type="text"
+                              inputMode="numeric"
+                              maxLength={4}
                               className="admin-input"
                               value={draft.stock}
+                              aria-invalid={Boolean(errMap.stock)}
                               onChange={(e) => handleProductDraftChange(product.id, 'stock', e.target.value)}
+                              onBlur={() => handleProductFieldBlur(product.id, 'stock')}
                             />
                           </div>
 
@@ -1122,6 +1190,12 @@ export default function Admin() {
                             </select>
                           </div>
                         </div>
+
+                        {(errMap.price || errMap.stock) && (
+                          <p className="admin-inline-error" role="alert" style={{ margin: 0 }}>
+                            {errMap.price || errMap.stock}
+                          </p>
+                        )}
 
                         <div className="admin-product-actions">
                           <button
@@ -1154,12 +1228,23 @@ export default function Admin() {
                           name="promoCode"
                           type="text"
                           autoComplete="off"
+                          maxLength={16}
                           className="admin-input"
                           placeholder="NOMAD20"
                           value={newPromoCode}
+                          aria-invalid={Boolean(promoFieldErrors.code)}
                           onChange={(e) => {
-                            setNewPromoCode(e.target.value.toUpperCase())
-                            if (promoFormError) setPromoFormError('')
+                            const cleaned = e.target.value.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 16)
+                            setNewPromoCode(cleaned)
+                            const err = validatePromoCodeInput(cleaned, promos.map((p) => p.code))
+                            if (promoFieldErrors.code && !err) {
+                              setPromoFieldErrors((prev) => ({ ...prev, code: '' }))
+                              if (!promoFieldErrors.discount) setPromoFormError('')
+                            }
+                          }}
+                          onBlur={() => {
+                            const trimmed = newPromoCode.trim().toUpperCase()
+                            setNewPromoCode(trimmed)
                           }}
                         />
                       </div>
@@ -1169,14 +1254,20 @@ export default function Admin() {
                         <input
                           id="promo-discount-input"
                           name="promoDiscount"
-                          type="number"
-                          min="1"
-                          max="90"
+                          type="text"
+                          inputMode="numeric"
+                          maxLength={2}
                           className="admin-input"
                           value={newPromoDiscount}
+                          aria-invalid={Boolean(promoFieldErrors.discount)}
                           onChange={(e) => {
-                            setNewPromoDiscount(e.target.value)
-                            if (promoFormError) setPromoFormError('')
+                            const digits = sanitizeDigits(e.target.value, 2)
+                            setNewPromoDiscount(digits)
+                            const err = validatePromoDiscountInput(digits)
+                            if (promoFieldErrors.discount && !err) {
+                              setPromoFieldErrors((prev) => ({ ...prev, discount: '' }))
+                              if (!promoFieldErrors.code) setPromoFormError('')
+                            }
                           }}
                         />
                       </div>
@@ -1367,9 +1458,15 @@ export default function Admin() {
                 className="admin-input"
                 placeholder="Enter cancellation reason..."
                 value={cancelReason}
+                aria-invalid={Boolean(cancelModalError)}
                 onChange={(e) => {
-                  setCancelReason(e.target.value)
-                  if (cancelModalError) setCancelModalError('')
+                  const val = e.target.value
+                  setCancelReason(val)
+                  if (cancelModalError && val.trim()) setCancelModalError('')
+                }}
+                onBlur={(e) => {
+                  const trimmed = e.target.value.trim()
+                  if (trimmed !== cancelReason) setCancelReason(trimmed)
                 }}
               />
             </div>
