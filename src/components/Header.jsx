@@ -69,6 +69,7 @@ export default function Header() {
   useEffect(() => {
     setMenuOpen(false)
     setSearchOpen(false)
+    setSearchQuery('')
     setSearchError('')
   }, [location])
 

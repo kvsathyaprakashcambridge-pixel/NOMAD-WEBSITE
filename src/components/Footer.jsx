@@ -15,6 +15,7 @@ export default function Footer() {
           <div>
             <h3>Navigate</h3>
             <TransitionLink to="/">Home</TransitionLink>
+            <TransitionLink to="/product">Product</TransitionLink>
             <TransitionLink to="/story">Our Story</TransitionLink>
             <TransitionLink to="/contact">Contact</TransitionLink>
           </div>

@@ -137,7 +137,7 @@ export default function X1() {
                 >
                   <img
                     src={img.src}
-                    alt=""
+                    alt={img.alt || `${variant.name} thumbnail ${idx + 1}`}
                     className="x1-thumbnail-img"
                     loading="eager"
                     decoding="async"

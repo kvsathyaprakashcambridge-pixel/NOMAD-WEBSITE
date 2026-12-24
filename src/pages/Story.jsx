@@ -121,7 +121,7 @@ export default function Story() {
               <div className="friction-note">
                 <div className="friction-dot" aria-hidden="true"></div>
                 <time>7:12 AM</time>
-                <p>— laptop charger tangled with earphones, both stuck under a textbook i didn't need until noon.</p>
+                <p>— laptop charger tangled with earphones, both stuck under a textbook I didn't need until noon.</p>
               </div>
 
               <div className="friction-note">
@@ -133,7 +133,7 @@ export default function Story() {
               <div className="friction-note">
                 <div className="friction-dot" aria-hidden="true"></div>
                 <time>11:30 PM</time>
-                <p>— emptying the whole bag onto the floor to find one usb cable.</p>
+                <p>— emptying the whole bag onto the floor to find one USB cable.</p>
               </div>
 
             </div>

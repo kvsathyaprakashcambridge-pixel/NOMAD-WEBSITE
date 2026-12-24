@@ -197,7 +197,7 @@ export default function Features() {
               </ul>
             </article>
             <article className="mode">
-              <h3>Work Mode</h3>
+              <h3>Creator Mode</h3>
               <ul>
                 <li>Laptop and documents</li>
                 <li>Organiser and cables</li>
@@ -205,7 +205,7 @@ export default function Features() {
               </ul>
             </article>
             <article className="mode">
-              <h3>Travel Mode</h3>
+              <h3>Escape Mode</h3>
               <ul>
                 <li>Technology</li>
                 <li>One-to-two days of clothing</li>

@@ -1,4 +1,5 @@
-import { createContext, useContext, useReducer, useEffect } from 'react'
+import { createContext, useContext, useReducer, useEffect, useMemo } from 'react'
+import { normalizeCartItem } from '../data/productCatalog'
 
 const CartContext = createContext(null)
 
@@ -17,10 +18,7 @@ function initCartState(baseState) {
       if (Array.isArray(parsed)) {
         return {
           ...baseState,
-          items: parsed.map(item => ({
-            ...item,
-            addedAt: typeof item.addedAt === 'number' ? item.addedAt : Date.now()
-          }))
+          items: parsed.map(normalizeCartItem)
         }
       }
     }
@@ -46,7 +44,7 @@ function cartReducer(state, action) {
           addedAt: Date.now()
         }
       } else {
-        newItems = [...state.items, { ...action.payload, quantity: 1, addedAt: Date.now() }]
+        newItems = [...state.items, normalizeCartItem({ ...action.payload, quantity: 1, addedAt: Date.now() })]
       }
       
       return { 
@@ -86,10 +84,7 @@ function cartReducer(state, action) {
     case 'HYDRATE':
       return {
         ...state,
-        items: action.payload.map(item => ({
-          ...item,
-          addedAt: typeof item.addedAt === 'number' ? item.addedAt : Date.now()
-        }))
+        items: action.payload.map(normalizeCartItem)
       }
     default:
       return state
@@ -111,9 +106,14 @@ export function CartProvider({ children }) {
     }
   }, [state.items])
 
+  const resolvedItems = useMemo(
+    () => state.items.map(normalizeCartItem),
+    [state.items]
+  )
+
   // Context value helpers
-  const totalItems = state.items.reduce((sum, item) => sum + item.quantity, 0)
-  const totalPrice = state.items.reduce((sum, item) => {
+  const totalItems = resolvedItems.reduce((sum, item) => sum + item.quantity, 0)
+  const totalPrice = resolvedItems.reduce((sum, item) => {
     const numericPrice = typeof item.price === 'number' 
       ? item.price 
       : parseInt(String(item.price).replace(/[^0-9]/g, ''), 10) || 0
@@ -121,7 +121,10 @@ export function CartProvider({ children }) {
   }, 0)
 
   const value = {
-    state,
+    state: {
+      ...state,
+      items: resolvedItems,
+    },
     dispatch,
     totalItems,
     totalPrice

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useCart } from '../context/CartContext'
 import ProductPrice from './ProductPrice'
+import { resolveCatalogProduct } from '../data/productCatalog'
 
 const EASE = [0.22, 1, 0.36, 1]
 
@@ -119,7 +120,11 @@ export default function ManifestPanel() {
               ) : (
                 <div style={{ display: 'flex', flexDirection: 'column' }}>
                   <AnimatePresence initial={false}>
-                    {items.map((item) => (
+                    {items.map((item) => {
+                      const catalogMatch = resolveCatalogProduct(item)
+                      const itemImg = catalogMatch?.img || item.img
+                      const itemName = catalogMatch?.name || item.name
+                      return (
                       <motion.div 
                         key={`${item.id}-${item.variant}`}
                         layout
@@ -147,8 +152,8 @@ export default function ManifestPanel() {
                         <div style={{ display: 'flex', gap: '16px' }}>
                           <div style={{ flexShrink: 0, width: '70px', height: '70px', background: 'rgba(255,255,255,0.03)', borderRadius: '8px', overflow: 'hidden', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                             <img
-                              src={item.img}
-                              alt={item.name}
+                              src={itemImg}
+                              alt={itemName}
                               width="70"
                               height="70"
                               loading="lazy"
@@ -160,7 +165,7 @@ export default function ManifestPanel() {
                           <div style={{ flexGrow: 1, display: 'flex', flexDirection: 'column' }}>
                             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                               <div>
-                                <h3 style={{ fontFamily: "'Manrope', 'Inter', sans-serif", fontWeight: 700, fontSize: '17px', margin: '0 0 4px', lineHeight: 1.2 }}>{item.name}</h3>
+                                <h3 style={{ fontFamily: "'Manrope', 'Inter', sans-serif", fontWeight: 700, fontSize: '17px', margin: '0 0 4px', lineHeight: 1.2 }}>{itemName}</h3>
                                 <p style={{ fontSize: '14px', color: 'rgba(255,255,255,0.6)', margin: 0 }}>{item.variant}</p>
                               </div>
                               <div style={{ fontWeight: 600, fontSize: '15px' }}>
@@ -198,7 +203,8 @@ export default function ManifestPanel() {
                           </div>
                         </div>
                       </motion.div>
-                    ))}
+                      )
+                    })}
                   </AnimatePresence>
                 </div>
               )}

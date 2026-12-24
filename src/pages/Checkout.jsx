@@ -6,6 +6,7 @@ import { adminStore } from '../lib/adminStore.ts'
 import ProductPrice from '../components/ProductPrice'
 import PaymentMethodSelector from '../components/checkout/PaymentMethodSelector'
 import PaymentSummary from '../components/checkout/PaymentSummary'
+import { resolveCatalogProduct } from '../data/productCatalog'
 import '../styles/checkout.css'
 
 const INDIAN_STATES = [
@@ -283,15 +284,19 @@ export default function Checkout() {
       }),
       paymentMethod: getPaymentSummaryLabel(),
       shipping: { ...shipping },
-      items: items.map(item => ({
-        id: item.id,
-        name: item.name,
-        variant: item.variant,
-        quantity: item.quantity,
-        unitPrice: parseNumericPrice(item.price),
-        lineTotal: parseNumericPrice(item.price) * item.quantity,
-        img: item.img,
-      })),
+      items: items.map(item => {
+        const resolved = resolveCatalogProduct(item)
+        return {
+          id: item.id,
+          slug: resolved?.slug || item.slug,
+          name: resolved?.name || item.name,
+          variant: item.variant,
+          quantity: item.quantity,
+          unitPrice: parseNumericPrice(item.price),
+          lineTotal: parseNumericPrice(item.price) * item.quantity,
+          img: resolved?.img || item.img,
+        }
+      }),
       subtotal: totalPrice,
       discount,
       promoCode: appliedPromo ? appliedPromo.code : null,
@@ -393,20 +398,25 @@ export default function Checkout() {
             </div>
 
             <div className="checkout-items">
-              {confirmedOrder.items.map(item => (
+              {confirmedOrder.items.map(item => {
+                const resolved = resolveCatalogProduct(item)
+                const itemImg = resolved?.img || item.img
+                const itemName = resolved?.name || item.name
+                return (
                 <div key={`${item.id}-${item.variant}`} className="checkout-item">
                   <div className="checkout-item-thumb">
-                    <img src={item.img} alt={item.name} width="70" height="70" loading="lazy" decoding="async" />
+                    <img src={itemImg} alt={itemName} width="70" height="70" loading="lazy" decoding="async" />
                   </div>
                   <div className="checkout-item-meta">
-                    <h3 className="checkout-item-name">{item.name}</h3>
+                    <h3 className="checkout-item-name">{itemName}</h3>
                     <p className="checkout-item-sub">{item.variant} · Qty {item.quantity}</p>
                   </div>
                   <div className="checkout-item-price">
                     <ProductPrice priceString={item.lineTotal} />
                   </div>
                 </div>
-              ))}
+                )
+              })}
             </div>
 
             <div className="checkout-totals" style={{ marginTop: '20px' }}>

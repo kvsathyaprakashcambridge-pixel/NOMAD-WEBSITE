@@ -385,6 +385,7 @@
   max-height: 100%;
   object-fit: contain;
   display: block;
+  transform: scale(1.15);
 }
 
 .feature-ring {
@@ -1669,10 +1670,12 @@
   cursor: pointer;
   transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.15s ease, opacity 0.2s ease;
 }
-.x1-scroll-arrow-btn:hover:not(:disabled) {
+.x1-scroll-arrow-btn:hover:not(:disabled),
+.x1-scroll-arrow-btn:focus-visible:not(:disabled),
+.x1-scroll-arrow-btn:active:not(:disabled) {
   background: var(--ink);
   border-color: var(--ink);
-  color: #f7f4ec;
+  color: #ffffff;
 }
 .x1-scroll-arrow-btn:disabled {
   opacity: 0.35;
@@ -3081,8 +3084,8 @@
     margin: 16px 0;
   }
   .feature-mobile-bag {
-    width: 74%;
-    max-width: 265px;
+    width: 82%;
+    max-width: 295px;
     height: auto;
     display: block;
     margin: 0;

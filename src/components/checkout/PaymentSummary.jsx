@@ -1,5 +1,6 @@
 import { motion, AnimatePresence } from 'framer-motion'
 import ProductPrice from '../ProductPrice'
+import { resolveCatalogProduct } from '../../data/productCatalog'
 import { PaymentProviderIcon } from './PaymentIcons'
 
 function parseNumericPrice(price) {
@@ -33,7 +34,7 @@ export default function PaymentSummary({
   const getLiveMethodName = () => {
     if (paymentTab === 'upi') return `UPI · ${upiApp}`
     if (paymentTab === 'card') {
-      const digits = cardNumber.replace(/\D/g, '')
+      const digits = String(cardNumber || '').replace(/\D/g, '')
       return digits.length >= 4 ? `Card ·••• ${digits.slice(-4)}` : 'Credit / Debit Card'
     }
     if (paymentTab === 'netbanking') return `Netbanking · ${bank}`
@@ -41,44 +42,35 @@ export default function PaymentSummary({
   }
 
   return (
-    <motion.aside
+    <aside
       className="checkout-card checkout-summary"
       aria-label="Payment details"
-      initial={{ opacity: 0, y: 14 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.35, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}
     >
       <h2 className="checkout-card-title checkout-summary-title">Payment Details</h2>
 
       {/* Live Selected Payment Method Row */}
       <div className="checkout-summary-method">
         <span className="checkout-summary-muted">Payment Method</span>
-        <AnimatePresence mode="wait" initial={false}>
-          <motion.span
-            key={`${paymentTab}-${upiApp}-${bank}`}
-            className="checkout-summary-method-val"
-            initial={{ opacity: 0, y: 4 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -4 }}
-            transition={{ duration: 0.16 }}
-          >
-            <PaymentProviderIcon method={paymentTab} compact />
-            <span>{getLiveMethodName()}</span>
-          </motion.span>
-        </AnimatePresence>
+        <span className="checkout-summary-method-val">
+          <PaymentProviderIcon method={paymentTab} compact />
+          <span>{getLiveMethodName()}</span>
+        </span>
       </div>
 
       {/* Compact Bag Breakdown */}
       <div className="checkout-items">
         {items.map((item) => {
           const unit = parseNumericPrice(item.price)
+          const resolved = resolveCatalogProduct(item)
+          const itemImg = resolved?.img || item.img
+          const itemName = resolved?.name || item.name
           return (
             <div key={`${item.id}-${item.variant}`} className="checkout-item">
               <div className="checkout-item-thumb">
-                <img src={item.img} alt={item.name} />
+                <img src={itemImg} alt={itemName} />
               </div>
               <div className="checkout-item-meta">
-                <h3 className="checkout-item-name">{item.name}</h3>
+                <h3 className="checkout-item-name">{itemName}</h3>
                 <p className="checkout-item-sub">{item.variant} · Qty {item.quantity}</p>
               </div>
               <div className="checkout-item-price">
@@ -191,6 +183,6 @@ export default function PaymentSummary({
       <p className="checkout-summary-note">
         Demo Checkout — No real money is charged
       </p>
-    </motion.aside>
+    </aside>
   )
 }
