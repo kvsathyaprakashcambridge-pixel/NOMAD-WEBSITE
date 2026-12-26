@@ -217,6 +217,22 @@
   color: var(--ink, #111312);
 }
 
+.track-recent-summary {
+  margin: 0;
+  font-size: 0.8rem;
+  color: #4a4e47;
+  line-height: 1.4;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.track-recent-summary strong {
+  color: var(--ink, #111312);
+  font-weight: 700;
+}
+
 .track-recent-date {
   font-size: 0.76rem;
   color: #656a63;
@@ -324,8 +340,8 @@
 
 .track-meta-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 14px 18px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 14px 16px;
 }
 
 .track-meta-item {
@@ -350,6 +366,229 @@
   font-weight: 700;
   color: var(--ink, #111312);
   word-break: break-word;
+}
+
+/* ─── Customer Cancellation Section ─── */
+.track-cancel-section {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(17, 19, 18, 0.08);
+}
+
+.track-cancel-cta-row {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.track-cancel-outline-btn {
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 10px;
+  border: 1px solid rgba(17, 19, 18, 0.24);
+  background: transparent;
+  color: var(--ink, #111312);
+  font-family: 'Manrope', 'Inter', sans-serif;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color 0.2s, background-color 0.2s, color 0.2s;
+}
+
+.track-cancel-outline-btn:hover {
+  border-color: #b93829;
+  background: #fff5f4;
+  color: #b93829;
+}
+
+.track-cancel-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  padding: 12px 14px;
+  border-radius: 12px;
+}
+
+.track-cancel-notice.is-pending {
+  background: #fffbeb;
+  border: 1px solid rgba(180, 83, 9, 0.22);
+}
+
+.track-cancel-notice.is-rejected {
+  background: #faf9f6;
+  border: 1px solid rgba(17, 19, 18, 0.1);
+}
+
+.track-cancel-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.track-cancel-badge.is-pending {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.track-cancel-notice-copy {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.track-cancel-notice-title {
+  margin: 0;
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--ink, #111312);
+}
+
+.track-cancel-notice-sub {
+  margin: 2px 0 0;
+  font-size: 0.78rem;
+  color: #5b6059;
+}
+
+.track-cancel-rejected-text {
+  margin: 0;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #5b6059;
+}
+
+.track-shipped-help-note {
+  margin: 0;
+  font-size: 0.82rem;
+  color: #656a63;
+}
+
+.track-shipped-help-note a {
+  color: var(--orange, #c55d2d);
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+.track-cancel-form {
+  padding: 16px;
+  border-radius: 14px;
+  background: #faf9f6;
+  border: 1px solid rgba(17, 19, 18, 0.1);
+}
+
+.track-cancel-form-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.track-cancel-form-title {
+  margin: 0;
+  font-family: 'Syne', Arial, sans-serif;
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: var(--ink, #111312);
+}
+
+.track-cancel-dismiss-btn {
+  background: none;
+  border: none;
+  padding: 4px 0;
+  font-family: 'Manrope', 'Inter', sans-serif;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #5b6059;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.track-cancel-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.track-cancel-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.track-cancel-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #4a4e47;
+}
+
+.track-cancel-select,
+.track-cancel-input {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(17, 19, 18, 0.18);
+  background: #ffffff;
+  color: var(--ink, #111312);
+  font-family: 'Manrope', 'Inter', sans-serif;
+  font-size: 0.88rem;
+  font-weight: 500;
+  outline: none;
+}
+
+.track-cancel-select:focus,
+.track-cancel-input:focus {
+  border-color: var(--ink, #111312);
+  box-shadow: 0 0 0 3px rgba(197, 93, 45, 0.12);
+}
+
+.track-cancel-select[aria-invalid="true"],
+.track-cancel-input[aria-invalid="true"] {
+  border-color: #c93b2b;
+  background: #fff8f7;
+}
+
+.track-cancel-error {
+  margin: 0;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: #b93829;
+}
+
+.track-cancel-form-actions {
+  margin-top: 12px;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.track-cancel-submit-btn {
+  min-height: 42px;
+  padding: 0 18px;
+  border-radius: 10px;
+  border: 1px solid #b93829;
+  background: #b93829;
+  color: #ffffff;
+  font-family: 'Manrope', 'Inter', sans-serif;
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.2s, border-color 0.2s, opacity 0.2s;
+}
+
+.track-cancel-submit-btn:hover:not(:disabled) {
+  background: #991b1b;
+  border-color: #991b1b;
+}
+
+.track-cancel-submit-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
 /* ─── OrderTracking Component ─── */
@@ -672,8 +911,21 @@
     grid-template-columns: 1fr;
   }
   .track-recent-card,
-  .track-match-pill {
+  .track-match-pill,
+  .track-cancel-outline-btn,
+  .track-cancel-submit-btn {
     min-height: 44px;
+  }
+  .track-cancel-form-grid {
+    grid-template-columns: 1fr;
+  }
+  .track-cancel-select,
+  .track-cancel-input {
+    font-size: 16px;
+  }
+  .track-cancel-outline-btn,
+  .track-cancel-submit-btn {
+    width: 100%;
   }
   .order-tracking-content {
     flex-direction: column;

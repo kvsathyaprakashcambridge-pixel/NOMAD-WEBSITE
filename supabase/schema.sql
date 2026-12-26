@@ -46,6 +46,7 @@ create table if not exists public.orders (
   ),
   status_history jsonb not null default '{}'::jsonb,
   cancel_reason text,
+  cancel_request jsonb,
   placed_at text,
   created_at timestamptz not null default now()
 );

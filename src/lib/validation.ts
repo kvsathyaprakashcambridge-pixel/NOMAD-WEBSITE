@@ -49,6 +49,16 @@ export const SUPPORT_TOPICS = [
 
 const SUPPORT_TOPICS_SET = new Set<string>(SUPPORT_TOPICS)
 
+export const CANCEL_REQUEST_REASONS = [
+  'Changed my mind',
+  'Ordered wrong bag / colour',
+  'Wrong shipping address',
+  'Delivery takes too long',
+  'Other',
+] as const
+
+const CANCEL_REQUEST_REASONS_SET = new Set<string>(CANCEL_REQUEST_REASONS)
+
 export function collapseSpaces(value: string): string {
   return String(value ?? '').trim().replace(/\s+/g, ' ')
 }
@@ -228,6 +238,25 @@ export function validateTrackQuery(raw: string): string {
   if (ORDER_ID_RE.test(clean)) return ''
   if (!validateEmail(clean)) return ''
   return 'Enter a valid Order ID (e.g. NMD-2026-2952) or Email address.'
+}
+
+export function validateCancelRequestReason(reason: string): string {
+  const clean = String(reason ?? '').trim()
+  if (!clean || !CANCEL_REQUEST_REASONS_SET.has(clean)) {
+    return 'Please select a cancellation reason.'
+  }
+  return ''
+}
+
+export function validateCancelRequestNote(reason: string, note: string): string {
+  const cleanNote = collapseSpaces(note)
+  if (reason === 'Other' && cleanNote.length < 5) {
+    return 'Please share a brief reason (at least 5 characters) when selecting Other.'
+  }
+  if (cleanNote.length > 240) {
+    return 'Note cannot exceed 240 characters.'
+  }
+  return ''
 }
 
 export function validateProductPrice(raw: string | number): string {

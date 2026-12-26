@@ -470,6 +470,21 @@ export default function Admin() {
     if (expandedOrderId === orderId) setExpandedOrderId(null)
   }
 
+  const handleResolveCancelRequest = async (order, action) => {
+    try {
+      const updated = await adminStore.resolveOrderCancelRequest(order.orderId, action)
+      setOrders(updated)
+      showAdminToast(
+        action === 'approve'
+          ? `Cancellation approved for ${order.orderId} — live on /track`
+          : `Cancellation request rejected for ${order.orderId} — live on /track`,
+        order.orderId
+      )
+    } catch (err) {
+      showAdminToast(err?.message || `Unable to update cancellation request for ${order.orderId}.`)
+    }
+  }
+
   const handleExportOrdersCsv = () => {
     if (filteredOrders.length === 0) return
     const headers = [
@@ -956,6 +971,11 @@ export default function Admin() {
                                 <div>
                                   <span className="admin-order-id">{order.orderId}</span>
                                   <span className="admin-order-date">{order.placedAt}</span>
+                                  {order.cancelRequest?.status === 'Pending' && (
+                                    <span className="admin-status-pill admin-status-pill--cancel-requested" style={{ marginTop: '6px' }}>
+                                      Cancel Requested
+                                    </span>
+                                  )}
                                 </div>
 
                                 <div>
@@ -1004,6 +1024,36 @@ export default function Admin() {
 
                               {isExpanded && (
                                 <div className="admin-order-details-wrap">
+                                  {order.cancelRequest?.status === 'Pending' && (
+                                    <div className="admin-cancel-request-banner" role="region" aria-label="Pending cancellation request">
+                                      <div className="admin-cancel-request-copy">
+                                        <span className="admin-status-pill admin-status-pill--cancel-requested">
+                                          Cancel Requested
+                                        </span>
+                                        <p className="admin-cancel-request-reason">
+                                          <strong>Customer Reason:</strong> {order.cancelRequest.reason}
+                                          {order.cancelRequest.note ? ` — ${order.cancelRequest.note}` : ''}
+                                        </p>
+                                      </div>
+                                      <div className="admin-cancel-request-actions">
+                                        <button
+                                          type="button"
+                                          className="admin-btn-danger"
+                                          onClick={() => handleResolveCancelRequest(order, 'approve')}
+                                        >
+                                          Approve Cancel
+                                        </button>
+                                        <button
+                                          type="button"
+                                          className="admin-btn-ghost"
+                                          onClick={() => handleResolveCancelRequest(order, 'reject')}
+                                        >
+                                          Reject Request
+                                        </button>
+                                      </div>
+                                    </div>
+                                  )}
+
                                   <div className="admin-order-details">
                                     <div className="admin-detail-block">
                                       <h4>Customer &amp; Shipping</h4>
@@ -1026,6 +1076,14 @@ export default function Admin() {
                                             <br />
                                             <span style={{ color: '#b93829', fontWeight: 700 }}>
                                               Cancel Reason: {order.cancelReason}
+                                            </span>
+                                          </>
+                                        )}
+                                        {order.cancelRequest?.status === 'Rejected' && (
+                                          <>
+                                            <br />
+                                            <span style={{ color: '#656a63', fontWeight: 600 }}>
+                                              Cancel Request: Rejected ({order.cancelRequest.reason})
                                             </span>
                                           </>
                                         )}

@@ -1,7 +1,13 @@
 import { useState, useEffect, useCallback, useMemo } from 'react'
 import { useSearchParams, Link } from 'react-router-dom'
 import { adminStore, STORE_EVENT, normalizeOrderHistory } from '../lib/adminStore.ts'
-import { validateTrackQuery, focusFirstInvalid } from '../lib/validation.ts'
+import {
+  CANCEL_REQUEST_REASONS,
+  validateTrackQuery,
+  validateCancelRequestReason,
+  validateCancelRequestNote,
+  focusFirstInvalid,
+} from '../lib/validation.ts'
 import { resolveCatalogProduct } from '../data/productCatalog'
 import OrderTracking from '../components/ui/OrderTracking.tsx'
 import ProductPrice from '../components/ProductPrice'
@@ -11,6 +17,18 @@ const MILESTONE_ORDER = ['Processing', 'Packed', 'Shipped', 'Delivered']
 
 function formatINR(amount) {
   return `₹${Math.round(amount || 0).toLocaleString('en-IN')}`
+}
+
+function formatOrderBagSummary(items) {
+  if (!Array.isArray(items) || items.length === 0) return 'NOMAD Order'
+  return items
+    .map((item) => {
+      const resolved = resolveCatalogProduct(item)
+      const name = resolved?.name || item.name || 'NOMAD Bag'
+      const qty = item.quantity || 1
+      return `${name} × ${qty}`
+    })
+    .join(', ')
 }
 
 function buildTrackingProps(order) {
@@ -104,6 +122,13 @@ export default function Track() {
   const [lookupError, setLookupError] = useState('')
   const [searching, setSearching] = useState(false)
   const [hasSearched, setHasSearched] = useState(Boolean(initialQuery.trim()))
+
+  const [showCancelForm, setShowCancelForm] = useState(false)
+  const [cancelReason, setCancelReason] = useState('')
+  const [cancelNote, setCancelNote] = useState('')
+  const [cancelErrors, setCancelErrors] = useState({ reason: '', note: '' })
+  const [submittingCancel, setSubmittingCancel] = useState(false)
+  const [cancelSubmitError, setCancelSubmitError] = useState('')
 
   const loadRecentOrders = useCallback(async () => {
     try {
@@ -218,7 +243,57 @@ export default function Track() {
 
   const handleSelectOrderCard = (orderId) => {
     setSelectedOrderId(orderId)
+    setShowCancelForm(false)
+    setCancelErrors({ reason: '', note: '' })
+    setCancelSubmitError('')
     setSearchParams({ order: orderId })
+  }
+
+  // Reset inline cancellation form whenever the active order changes
+  useEffect(() => {
+    setShowCancelForm(false)
+    setCancelReason('')
+    setCancelNote('')
+    setCancelErrors({ reason: '', note: '' })
+    setCancelSubmitError('')
+  }, [trackedOrder?.orderId])
+
+  const handleSubmitCancelRequest = async (e) => {
+    e.preventDefault()
+    if (!trackedOrder || submittingCancel) return
+
+    const reasonErr = validateCancelRequestReason(cancelReason)
+    const noteErr = validateCancelRequestNote(cancelReason, cancelNote)
+    setCancelErrors({ reason: reasonErr, note: noteErr })
+    setCancelSubmitError('')
+
+    if (reasonErr || noteErr) {
+      focusFirstInvalid('.track-cancel-form')
+      return
+    }
+
+    setSubmittingCancel(true)
+    try {
+      const updated = await adminStore.requestOrderCancellation(trackedOrder.orderId, {
+        reason: cancelReason,
+        note: cancelNote,
+      })
+      if (updated) {
+        setMatchedOrders((prev) =>
+          prev.map((o) => (o.orderId === updated.orderId ? updated : o))
+        )
+        setRecentOrders((prev) =>
+          prev.map((o) => (o.orderId === updated.orderId ? updated : o))
+        )
+      }
+      setShowCancelForm(false)
+      setCancelReason('')
+      setCancelNote('')
+    } catch (err) {
+      setCancelSubmitError(err?.message || 'Unable to submit cancellation request.')
+    } finally {
+      setSubmittingCancel(false)
+    }
   }
 
   const timelineProps = useMemo(
@@ -290,6 +365,8 @@ export default function Track() {
             <div className="track-recent-grid">
               {recentOrders.map((order) => {
                 const isSelected = trackedOrder?.orderId === order.orderId
+                const customerName = order.shipping?.fullName || 'Customer'
+                const bagSummary = formatOrderBagSummary(order.items)
                 return (
                   <button
                     key={order.orderId}
@@ -304,6 +381,9 @@ export default function Track() {
                         {order.status}
                       </span>
                     </div>
+                    <p className="track-recent-summary">
+                      <strong>{customerName}</strong> · {bagSummary}
+                    </p>
                     <div className="track-recent-bottom">
                       <span className="track-recent-date">{order.placedAt}</span>
                       <span className="track-recent-total">{formatINR(order.grandTotal)}</span>
@@ -358,6 +438,12 @@ export default function Track() {
 
               <div className="track-meta-grid">
                 <div className="track-meta-item">
+                  <span className="track-meta-label">Customer</span>
+                  <span className="track-meta-value">
+                    {trackedOrder.shipping?.fullName || '—'}
+                  </span>
+                </div>
+                <div className="track-meta-item">
                   <span className="track-meta-label">Destination</span>
                   <span className="track-meta-value">
                     {trackedOrder.shipping?.city}, {trackedOrder.shipping?.state}
@@ -376,6 +462,163 @@ export default function Track() {
                   <span className="track-meta-value">{formatINR(trackedOrder.grandTotal)}</span>
                 </div>
               </div>
+
+              {/* ─── Customer Cancellation Workflow ─── */}
+              {trackedOrder.status !== 'Cancelled' && (
+                <div className="track-cancel-section">
+                  {trackedOrder.cancelRequest?.status === 'Pending' ? (
+                    <div className="track-cancel-notice is-pending" role="status">
+                      <span className="track-cancel-badge is-pending">
+                        Cancellation Requested
+                      </span>
+                      <div className="track-cancel-notice-copy">
+                        <p className="track-cancel-notice-title">
+                          Your cancellation request is under review.
+                        </p>
+                        <p className="track-cancel-notice-sub">
+                          Reason: {trackedOrder.cancelRequest.reason}
+                          {trackedOrder.cancelRequest.note
+                            ? ` — ${trackedOrder.cancelRequest.note}`
+                            : ''}
+                        </p>
+                      </div>
+                    </div>
+                  ) : trackedOrder.cancelRequest?.status === 'Rejected' ? (
+                    <div className="track-cancel-notice is-rejected" role="status">
+                      <p className="track-cancel-rejected-text">
+                        Cancellation request could not be approved — order is being fulfilled
+                      </p>
+                    </div>
+                  ) : (trackedOrder.status === 'Processing' || trackedOrder.status === 'Packed') ? (
+                    <div>
+                      {!showCancelForm ? (
+                        <div className="track-cancel-cta-row">
+                          <button
+                            type="button"
+                            className="track-cancel-outline-btn"
+                            onClick={() => setShowCancelForm(true)}
+                          >
+                            Request Cancellation
+                          </button>
+                        </div>
+                      ) : (
+                        <form
+                          className="track-cancel-form"
+                          noValidate
+                          onSubmit={handleSubmitCancelRequest}
+                        >
+                          <div className="track-cancel-form-head">
+                            <h3 className="track-cancel-form-title">Request Order Cancellation</h3>
+                            <button
+                              type="button"
+                              className="track-cancel-dismiss-btn"
+                              onClick={() => {
+                                setShowCancelForm(false)
+                                setCancelErrors({ reason: '', note: '' })
+                                setCancelSubmitError('')
+                              }}
+                            >
+                              Keep Order
+                            </button>
+                          </div>
+
+                          <div className="track-cancel-form-grid">
+                            <div className="track-cancel-field">
+                              <label className="track-cancel-label" htmlFor="track-cancel-reason">
+                                Reason *
+                              </label>
+                              <select
+                                id="track-cancel-reason"
+                                name="cancelReason"
+                                className="track-cancel-select"
+                                value={cancelReason}
+                                aria-invalid={Boolean(cancelErrors.reason)}
+                                onChange={(e) => {
+                                  const val = e.target.value
+                                  setCancelReason(val)
+                                  if (cancelErrors.reason && !validateCancelRequestReason(val)) {
+                                    setCancelErrors((prev) => ({ ...prev, reason: '' }))
+                                  }
+                                  if (cancelErrors.note && !validateCancelRequestNote(val, cancelNote)) {
+                                    setCancelErrors((prev) => ({ ...prev, note: '' }))
+                                  }
+                                }}
+                              >
+                                <option value="">Select a reason</option>
+                                {CANCEL_REQUEST_REASONS.map((r) => (
+                                  <option key={r} value={r}>{r}</option>
+                                ))}
+                              </select>
+                              {cancelErrors.reason && (
+                                <span className="track-cancel-error" role="alert">
+                                  {cancelErrors.reason}
+                                </span>
+                              )}
+                            </div>
+
+                            <div className="track-cancel-field">
+                              <label className="track-cancel-label" htmlFor="track-cancel-note">
+                                Note {cancelReason === 'Other' ? '*' : '(Optional)'}
+                              </label>
+                              <input
+                                id="track-cancel-note"
+                                name="cancelNote"
+                                type="text"
+                                autoComplete="off"
+                                maxLength={240}
+                                className="track-cancel-input"
+                                placeholder="Add brief details if helpful..."
+                                value={cancelNote}
+                                aria-invalid={Boolean(cancelErrors.note)}
+                                onChange={(e) => {
+                                  const val = e.target.value
+                                  setCancelNote(val)
+                                  if (cancelErrors.note && !validateCancelRequestNote(cancelReason, val)) {
+                                    setCancelErrors((prev) => ({ ...prev, note: '' }))
+                                  }
+                                }}
+                                onBlur={(e) => {
+                                  const trimmed = e.target.value.trim()
+                                  if (trimmed !== cancelNote) setCancelNote(trimmed)
+                                }}
+                              />
+                              {cancelErrors.note && (
+                                <span className="track-cancel-error" role="alert">
+                                  {cancelErrors.note}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+
+                          {cancelSubmitError && (
+                            <p className="track-cancel-error" role="alert" style={{ marginTop: '8px' }}>
+                              {cancelSubmitError}
+                            </p>
+                          )}
+
+                          <div className="track-cancel-form-actions">
+                            <button
+                              type="submit"
+                              className="track-cancel-submit-btn"
+                              disabled={submittingCancel}
+                            >
+                              {submittingCancel ? 'Submitting...' : 'Submit Cancel Request'}
+                            </button>
+                          </div>
+                        </form>
+                      )}
+                    </div>
+                  ) : (trackedOrder.status === 'Shipped' || trackedOrder.status === 'Delivered') ? (
+                    <p className="track-shipped-help-note">
+                      Already shipped?{' '}
+                      <Link to="/contact?topic=Order%20%26%20shipping%20support">
+                        Contact support
+                      </Link>{' '}
+                      for return help.
+                    </p>
+                  ) : null}
+                </div>
+              )}
             </section>
 
             <OrderTracking

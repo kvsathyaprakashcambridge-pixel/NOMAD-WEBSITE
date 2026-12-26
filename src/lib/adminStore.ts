@@ -3,8 +3,17 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 export type OrderStatus = 'Processing' | 'Packed' | 'Shipped' | 'Delivered' | 'Cancelled'
 export type OrderTimelineStage = 'Placed' | OrderStatus
 export type OrderStatusHistory = Partial<Record<OrderTimelineStage, string>>
+export type CancelRequestStatus = 'Pending' | 'Approved' | 'Rejected'
 export type ProductStatus = 'active' | 'out_of_stock'
 export type StorageMode = 'demo' | 'supabase'
+
+export interface OrderCancelRequest {
+  requestedAt: string
+  reason: string
+  note?: string
+  status: CancelRequestStatus
+  resolvedAt?: string
+}
 
 export interface OrderItem {
   id: string
@@ -42,6 +51,7 @@ export interface AdminOrder {
   status: OrderStatus
   statusHistory?: OrderStatusHistory
   cancelReason?: string
+  cancelRequest?: OrderCancelRequest
 }
 
 export interface AdminProduct {
@@ -421,6 +431,23 @@ export function normalizeOrderHistory(order: AdminOrder): OrderStatusHistory {
   return history
 }
 
+function normalizeCancelRequest(raw: any): OrderCancelRequest | undefined {
+  if (!raw || typeof raw !== 'object') return undefined
+  const status = raw.status
+  if (status !== 'Pending' && status !== 'Approved' && status !== 'Rejected') {
+    return undefined
+  }
+  const reason = String(raw.reason || '').trim()
+  if (!reason) return undefined
+  return {
+    requestedAt: String(raw.requestedAt || new Date().toISOString()),
+    reason,
+    note: raw.note ? String(raw.note).trim() : undefined,
+    status,
+    resolvedAt: raw.resolvedAt ? String(raw.resolvedAt) : undefined,
+  }
+}
+
 function mapSupabaseOrderRow(row: any): AdminOrder {
   const mapped: AdminOrder = {
     orderId: row.order_id,
@@ -437,6 +464,7 @@ function mapSupabaseOrderRow(row: any): AdminOrder {
     status: row.status,
     statusHistory: row.status_history || undefined,
     cancelReason: row.cancel_reason || undefined,
+    cancelRequest: normalizeCancelRequest(row.cancel_request),
   }
   return {
     ...mapped,
@@ -475,6 +503,7 @@ function normalizeStoredOrder(rawOrder: any): AdminOrder | null {
         ? rawOrder.statusHistory
         : undefined,
     cancelReason: rawOrder.cancelReason ? String(rawOrder.cancelReason) : undefined,
+    cancelRequest: normalizeCancelRequest(rawOrder.cancelRequest),
   }
   order.statusHistory = normalizeOrderHistory(order)
   return order
@@ -707,6 +736,13 @@ export async function updateOrderStatus(
     }
     if (status === 'Cancelled') {
       updatePayload.cancel_reason = options?.cancelReason?.trim() || 'Cancelled by admin'
+      if (existing?.cancelRequest?.status === 'Pending') {
+        updatePayload.cancel_request = {
+          ...existing.cancelRequest,
+          status: 'Approved',
+          resolvedAt: new Date().toISOString(),
+        }
+      }
     }
     const { error } = await supabaseClient
       .from('orders')
@@ -736,11 +772,151 @@ export async function updateOrderStatus(
     }
     if (status === 'Cancelled') {
       updated.cancelReason = options?.cancelReason?.trim() || 'Cancelled by admin'
+      if (o.cancelRequest?.status === 'Pending') {
+        updated.cancelRequest = {
+          ...o.cancelRequest,
+          status: 'Approved',
+          resolvedAt: new Date().toISOString(),
+        }
+      }
     } else {
       delete updated.cancelReason
     }
     return updated
   })
+  writeStorage(STORAGE_KEYS.orders, next)
+  return next
+}
+
+export async function requestOrderCancellation(
+  orderId: string,
+  input: { reason: string; note?: string }
+): Promise<AdminOrder | null> {
+  const cleanReason = String(input.reason || '').trim()
+  const cleanNote = String(input.note || '').trim()
+  if (!cleanReason) {
+    throw new Error('Please select a cancellation reason.')
+  }
+
+  const existing = await getOrderById(orderId)
+  if (!existing) throw new Error('Order not found.')
+  if (existing.status !== 'Processing' && existing.status !== 'Packed') {
+    throw new Error('Only orders in Processing or Packed status can request cancellation.')
+  }
+  if (existing.cancelRequest?.status === 'Pending') {
+    throw new Error('A cancellation request is already pending for this order.')
+  }
+
+  const cancelRequest: OrderCancelRequest = {
+    requestedAt: new Date().toISOString(),
+    reason: cleanReason,
+    ...(cleanNote ? { note: cleanNote } : {}),
+    status: 'Pending',
+  }
+
+  if (supabaseClient) {
+    const { error } = await supabaseClient
+      .from('orders')
+      .update({ cancel_request: cancelRequest })
+      .eq('order_id', existing.orderId)
+    if (error) throw new Error(error.message)
+    window.dispatchEvent(new CustomEvent(STORE_EVENT, { detail: { key: 'orders' } }))
+    return getOrderById(existing.orderId)
+  }
+
+  const orders = readOrSeed<AdminOrder>(STORAGE_KEYS.orders, [])
+  const next = orders.map((o) =>
+    o.orderId.toUpperCase() === existing.orderId.toUpperCase()
+      ? { ...o, cancelRequest }
+      : o
+  )
+  writeStorage(STORAGE_KEYS.orders, next)
+  return next.find((o) => o.orderId.toUpperCase() === existing.orderId.toUpperCase()) || null
+}
+
+export async function resolveOrderCancelRequest(
+  orderId: string,
+  action: 'approve' | 'reject'
+): Promise<AdminOrder[]> {
+  const existing = await getOrderById(orderId)
+  if (!existing) throw new Error('Order not found.')
+
+  const nowIso = new Date().toISOString()
+  const baseReq: OrderCancelRequest = existing.cancelRequest || {
+    requestedAt: nowIso,
+    reason: 'Customer request',
+    status: 'Pending',
+  }
+
+  if (action === 'approve') {
+    const stamp = formatTrackingTimestamp(nowIso)
+    const combinedReason = baseReq.note ? `${baseReq.reason} (${baseReq.note})` : baseReq.reason
+    const resolvedReq: OrderCancelRequest = {
+      ...baseReq,
+      status: 'Approved',
+      resolvedAt: nowIso,
+    }
+    const nextHistory: OrderStatusHistory = {
+      ...normalizeOrderHistory(existing),
+      Cancelled: stamp,
+    }
+
+    if (supabaseClient) {
+      const { error } = await supabaseClient
+        .from('orders')
+        .update({
+          status: 'Cancelled',
+          status_history: nextHistory,
+          cancel_reason: combinedReason,
+          cancel_request: resolvedReq,
+        })
+        .eq('order_id', existing.orderId)
+      if (error) throw new Error(error.message)
+      window.dispatchEvent(new CustomEvent(STORE_EVENT, { detail: { key: 'orders' } }))
+      return getOrders()
+    }
+
+    const orders = readOrSeed<AdminOrder>(STORAGE_KEYS.orders, [])
+    const next = orders.map((o) =>
+      o.orderId === existing.orderId
+        ? {
+            ...o,
+            status: 'Cancelled' as OrderStatus,
+            statusHistory: nextHistory,
+            cancelReason: combinedReason,
+            cancelRequest: resolvedReq,
+          }
+        : o
+    )
+    writeStorage(STORAGE_KEYS.orders, next)
+    return next
+  }
+
+  const rejectedReq: OrderCancelRequest = {
+    ...baseReq,
+    status: 'Rejected',
+    resolvedAt: nowIso,
+  }
+
+  if (supabaseClient) {
+    const { error } = await supabaseClient
+      .from('orders')
+      .update({ cancel_request: rejectedReq })
+      .eq('order_id', existing.orderId)
+    if (error) throw new Error(error.message)
+    window.dispatchEvent(new CustomEvent(STORE_EVENT, { detail: { key: 'orders' } }))
+    return getOrders()
+  }
+
+  const orders = readOrSeed<AdminOrder>(STORAGE_KEYS.orders, [])
+  const next = orders.map((o) =>
+    o.orderId === existing.orderId
+      ? {
+          ...o,
+          cancelRequest: rejectedReq,
+        }
+      : o
+  )
   writeStorage(STORAGE_KEYS.orders, next)
   return next
 }
@@ -990,6 +1166,8 @@ export const adminStore = {
   getUserRecentOrders,
   addOrder,
   updateOrderStatus,
+  requestOrderCancellation,
+  resolveOrderCancelRequest,
   deleteOrder,
   normalizeOrderHistory,
   formatTrackingTimestamp,
